@@ -96,7 +96,7 @@ namespace Conv_TF_UI
             }
             if (MainWindow.Ur2_Connected == true && Data.Ur2 != null)
             {
-                string text2 = Data.Ur2.Coditon_Ur.ToString() + "/" + Data.Ur2.Mode_Product.ToString() + "/" + Data.Ur2.Ur_Control.ToString() + "/" + "1";
+                string text2 = Data.Ur2.Coditon_Ur.ToString() + "/" + Data.Ur2.Mode_Product.ToString() + "/" + Data.Ur2.Ur_Control.ToString() + "/" + IPLC.Codition_RB1.ToString();
                 if (txb_Data_Ur2.Text != text2) txb_Data_Ur2.Text = text2;
             }
         }

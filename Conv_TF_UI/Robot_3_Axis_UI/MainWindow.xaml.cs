@@ -56,6 +56,7 @@ namespace Conv_TF_UI
         //
         UR Ur2 = new UR();
         public static volatile bool Ur2_Connected;
+        private int Mode_Run_2_Temp = 2011;
         // Serial
         private SerialPort _serialPort1;
         private SerialPort _serialPort2;
@@ -278,6 +279,7 @@ namespace Conv_TF_UI
                             Ur2.isConnect = false;
                             Ur2_Connected = false;
                             connectedEndpoint = null;
+                            Mode_Run_2_Temp = 2011;
                             Thread.Sleep(1000);
                             continue;
                         }
@@ -285,6 +287,24 @@ namespace Conv_TF_UI
                     }
 
                     Data.Ur2 = Ur2.Data(Ur2.isConnect, client, 200, 4, (ushort)IPLC.Codition_RB1);
+                    if (PLC.Isconnect == true && Ur2.isConnect == true)
+                    {
+                        if (Data.Ur2.Mode_Product != Mode_Run_2_Temp)
+                        {
+                            var data = new Dictionary<string, object>
+                                {
+                                    { "Mode_Run_2", Data.Ur2.Mode_Product == 2 ? 1 : 0 }
+                                };
+                            string jsonData = JsonConvert.SerializeObject(data);
+                            plc.Write(jsonData);
+                            Mode_Run_2_Temp = Data.Ur2.Mode_Product;
+                        }
+                    }
+                    else
+                    {
+                        // Mất kết nối: để lần kết nối lại tự đồng bộ lại giá trị hiện tại.
+                        Mode_Run_2_Temp = 2011;
+                    }
                     Thread.Sleep(100);
                 }
                 catch (Exception ex)
@@ -294,6 +314,7 @@ namespace Conv_TF_UI
                     Ur2.isConnect = false;
                     Ur2_Connected = false;
                     connectedEndpoint = null;
+                    Mode_Run_2_Temp = 2011;
                     Thread.Sleep(1000);
                 }
             }
