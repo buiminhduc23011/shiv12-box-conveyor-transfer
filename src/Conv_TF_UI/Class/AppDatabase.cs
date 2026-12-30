@@ -37,6 +37,38 @@ namespace Conv_TF_UI.Class
         private static SqliteConnection _connection;
         private static Dictionary<int, string> _errorCatalog;
 
+        // Danh mục lỗi PLC D100 mặc định, dùng khi chưa có file List_Error.ini cũ.
+        private static readonly string[] DefaultErrorCatalog =
+        {
+            "Lỗi xy lanh kẹp thùng cụm cấp 1",
+            "Lỗi xy lanh kẹp thùng cụm cấp 2",
+            "Lỗi xy lanh nâng hạ kẹp thùng 1",
+            "Lỗi xy lanh nâng hạ kẹp thùng 2",
+            "Lỗi xy lanh nâng hạ thùng 1",
+            "Lỗi xy lanh nâng hạ thùng 2",
+            "Lỗi xy lanh nâng hạ cụm tay hút 1",
+            "Lỗi xy lanh nâng hạ cụm tay hút 2",
+            "Lỗi xy lanh nâng hạ tấm 1",
+            "Lỗi xy lanh nâng hạ tấm 2",
+            "Lỗi trục quay hút cụm 1",
+            "Lỗi trục quay hút cụm 2",
+            "Lỗi cảm biến cuối băng tải finish",
+            "Lỗi nút dừng khẩn EMG trên tủ màn hình",
+            "Lỗi nút dừng khẩn EMG trên hộp nút nhấn 1",
+            "Lỗi nút dừng khẩn EMG trên hộp nút nhấn 2",
+            "Lỗi không hút được tấm cụm 1",
+            "Lỗi không hút được tấm cụm 2",
+            "Lỗi thùng không có tấm cụm 1",
+            "Lỗi thùng không có tấm cụm 2",
+            "Cảm biến chưa bắt được vật trên cụm cấp 1",
+            "Cảm biến chưa bắt được vật trên cụm cấp 2",
+            "Cảnh báo đã đầy 2 thùng hàng",
+            "Cảnh báo xy lanh nâng hạ hút 1 chưa về vị trí sẵn sàng",
+            "Cảnh báo xy lanh nâng hạ hút 2 chưa về vị trí sẵn sàng",
+            "Lỗi chạm cảm biến vùng cụm 1",
+            "Lỗi chạm cảm biến vùng cụm 2"
+        };
+
         /// <summary>Phát ra (trên thread gọi AddErrorHistory) khi có bản ghi lịch sử lỗi mới.</summary>
         public static event Action ErrorHistoryChanged;
 
@@ -97,6 +129,7 @@ namespace Conv_TF_UI.Class
 
                 CreateSchema(_connection);
                 ImportLegacyFiles(_connection);
+                SeedDefaultErrorCatalog(_connection);
                 PurgeExpiredErrorHistory(_connection);
                 _initialized = true;
             }
@@ -435,6 +468,24 @@ ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value;";
             {
                 ownTransaction?.Dispose();
             }
+        }
+
+        private static void SeedDefaultErrorCatalog(SqliteConnection connection)
+        {
+            using SqliteTransaction transaction = connection.BeginTransaction();
+            using SqliteCommand command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "INSERT OR IGNORE INTO error_catalog (id, content) VALUES ($id, $content);";
+            SqliteParameter idParameter = command.Parameters.Add("$id", SqliteType.Integer);
+            SqliteParameter contentParameter = command.Parameters.Add("$content", SqliteType.Text);
+            for (int i = 0; i < DefaultErrorCatalog.Length; i++)
+            {
+                idParameter.Value = i + 1;
+                contentParameter.Value = DefaultErrorCatalog[i];
+                command.ExecuteNonQuery();
+            }
+            transaction.Commit();
+            _errorCatalog = null;
         }
 
         private static Dictionary<int, string> LoadErrorCatalog(SqliteConnection connection)

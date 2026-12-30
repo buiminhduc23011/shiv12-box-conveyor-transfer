@@ -94,8 +94,12 @@ namespace Conv_TF_UI
         //
         PLC plc = new PLC();
         //
-        private int Flag_Er = 0;
         private bool _plcWasConnected = true;
+        private bool _plcLossLogged;
+        private DateTime _plcDisconnectedAt = DateTime.MinValue;
+        private int _lastErrorCode;
+        private string _lastLoggedErrorContent;
+        private DateTime _lastLoggedErrorAt = DateTime.MinValue;
         private bool flag_Send_QR1 = false;
         private bool flag_Send_QR2 = false;
         private bool _isWindowMaximized = false;
@@ -706,35 +710,42 @@ namespace Conv_TF_UI
             {
                 bool plcOn = PLC.Isconnect;
 
-                // Chỉ ghi lịch sử một lần mỗi lần mất kết nối PLC (không ghi lặp mỗi vòng poll).
+                // Chỉ ghi 1 lần cho mỗi lần mất kết nối PLC, chờ 1s để tránh ghi nhầm do nhiễu 1 vòng poll.
                 if (!plcOn)
                 {
                     if (_plcWasConnected)
                     {
                         _plcWasConnected = false;
-                        string plcLostTime = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
-                        AppDatabase.AddErrorHistory("Mất kết nối PLC", plcLostTime);
+                        _plcDisconnectedAt = DateTime.Now;
+                        _plcLossLogged = false;
+                    }
+
+                    if (!_plcLossLogged && (DateTime.Now - _plcDisconnectedAt).TotalSeconds >= 1.0)
+                    {
+                        TryLogError("Mất kết nối PLC", DateTime.Now);
+                        _plcLossLogged = true;
                     }
                 }
                 else
                 {
                     _plcWasConnected = true;
+                    _plcDisconnectedAt = DateTime.MinValue;
+                    _plcLossLogged = false;
                 }
 
-                if (IPLC.List_Error > 0)
+                int errorCode = IPLC.List_Error;
+                if (errorCode > 0)
                 {
-                    Flag_Er++;
-                    if (Flag_Er == 1)
+                    if (errorCode != _lastErrorCode)
                     {
-                        DateTime dateTime = DateTime.Now;
-                        string formattedDate_ = dateTime.ToString("dd/MM/yyyy HH:mm:ss");
-                        string content = AppDatabase.GetErrorContent(IPLC.List_Error).Replace("\r", "").Replace("\n", "");
-                        AppDatabase.AddErrorHistory(content, formattedDate_);
+                        _lastErrorCode = errorCode;
+                        string content = (AppDatabase.GetErrorContent(errorCode) ?? "").Replace("\r", "").Replace("\n", "");
+                        TryLogError(content, DateTime.Now);
                     }
                 }
                 else
                 {
-                    Flag_Er = 0;
+                    _lastErrorCode = 0;
                 }
                 
                 string dayNow = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
@@ -765,6 +776,27 @@ namespace Conv_TF_UI
 
             }
         }
+        private bool TryLogError(string content, DateTime time)
+        {
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                content = "Lỗi PLC";
+            }
+            content = content.Trim();
+
+            // Chống lưu lặp cùng một nội dung lỗi trong thời gian ngắn (30 giây).
+            if (string.Equals(_lastLoggedErrorContent, content, StringComparison.Ordinal)
+                && (time - _lastLoggedErrorAt).TotalSeconds < 30)
+            {
+                return false;
+            }
+
+            _lastLoggedErrorContent = content;
+            _lastLoggedErrorAt = time;
+            AppDatabase.AddErrorHistory(content, time.ToString("dd/MM/yyyy HH:mm:ss"));
+            return true;
+        }
+
         private void UpdateHeaderStatus(bool autoMode, bool isError, string errorText)
         {
             Brush modeBg = autoMode ? HdrOkChipBg : HdrManualChipBg;
