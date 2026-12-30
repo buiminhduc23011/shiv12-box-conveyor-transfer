@@ -94,19 +94,16 @@ namespace Conv_TF_UI
         private const int PollIntervalMs = 500;
         private const int ReconnectDelayMs = 1000;
         private const int MBitCount = 53;   // M600..M652
-        private const int D39Count = 8;     // D39..D46
-        private const int D70Count = 2;     // D70..D71
-        private const int IoWordCount = 7;  // 100 bit với D150.0 / D160.0
+        private const int DBlockStart = 39;
+        private const int DBlockCount = 128; // D39..D166 (gồm D42..46, D70..71, D100, D150..156, D160..166)
 
-        // Một batch cố định: DBI tự gom các vùng liền nhau và gửi tối thiểu request.
+        // Gom các vùng D rời rạc thành 1 khoảng liền mạch D39..D166.
+        // RegisterPlanner của DBI tự tách thành 2 request 64 word (giới hạn MC 1E cho vùng D)
+        // thay vì 5 request lẻ; cả vòng poll chỉ còn 3 request: 1 bit (M600) + 2 word (D).
         private static readonly PlcTagRequest[] PollTags =
         {
             new("m", "M600", PlcDataType.Bool, MBitCount),
-            new("d39_46", "D39", PlcDataType.UInt16, D39Count),
-            new("d70_71", "D70", PlcDataType.UInt16, D70Count),
-            new("d100", "D100", PlcDataType.UInt16),
-            new("x", "D150", PlcDataType.UInt16, IoWordCount),
-            new("y", "D160", PlcDataType.UInt16, IoWordCount),
+            new("d", "D39", PlcDataType.UInt16, DBlockCount),
         };
 
         private static readonly Dictionary<string, WriteTarget> WriteTargets = BuildWriteTargets();
@@ -478,11 +475,7 @@ namespace Conv_TF_UI
         private static void Apply(BatchReadResult batch)
         {
             var m = (bool[])batch.Results[0].Value;
-            var d39 = (ushort[])batch.Results[1].Value;
-            var d70 = (ushort[])batch.Results[2].Value;
-            var d100 = (ushort)batch.Results[3].Value;
-            var xWords = (ushort[])batch.Results[4].Value;
-            var yWords = (ushort[])batch.Results[5].Value;
+            var d = (ushort[])batch.Results[1].Value;
 
             IPLC.M600 = m[0];
             IPLC.M601 = m[1];
@@ -538,29 +531,34 @@ namespace Conv_TF_UI
             IPLC.Reset_Error = m[51];
             IPLC.OFF_Buzzer = m[52];
 
-            IPLC.Mode_Run_1 = d39[0];
-            IPLC.Mode_Run_2 = d39[1];
-            IPLC.R_Home_1 = d39[3] != 0;
-            IPLC.S_Home_1 = (d39[4] & 1) != 0;
-            IPLC.R_Home_2 = d39[5] != 0;
-            IPLC.S_Home_2 = (d39[6] & 1) != 0;
-            IPLC.S_AM = (d39[7] & 1) != 0;
+            IPLC.Mode_Run_1 = d[DIndex(39)];
+            IPLC.Mode_Run_2 = d[DIndex(40)];
+            IPLC.R_Home_1 = d[DIndex(42)] != 0;
+            IPLC.S_Home_1 = (d[DIndex(43)] & 1) != 0;
+            IPLC.R_Home_2 = d[DIndex(44)] != 0;
+            IPLC.S_Home_2 = (d[DIndex(45)] & 1) != 0;
+            IPLC.S_AM = (d[DIndex(46)] & 1) != 0;
 
-            IPLC.Ur_Control_1 = d70[0];
-            IPLC.Codition_RB1 = d70[1];
-            IPLC.List_Error = d100;
+            IPLC.Ur_Control_1 = d[DIndex(70)];
+            IPLC.Codition_RB1 = d[DIndex(71)];
+            IPLC.List_Error = d[DIndex(100)];
 
             // D150.0,100 / D160.0,100: 100 bit đầu tiên, bit thấp trước trong từng word.
-            IPLC.X = UnpackBits(xWords, 100);
-            IPLC.Y = UnpackBits(yWords, 100);
+            IPLC.X = UnpackBits(d, DIndex(150), 100);
+            IPLC.Y = UnpackBits(d, DIndex(160), 100);
         }
 
-        private static bool[] UnpackBits(ushort[] words, int count)
+        private static int DIndex(int address)
+        {
+            return address - DBlockStart;
+        }
+
+        private static bool[] UnpackBits(ushort[] words, int startIndex, int count)
         {
             var bits = new bool[count];
             for (int i = 0; i < count; i++)
             {
-                bits[i] = (words[i / 16] & (1 << (i % 16))) != 0;
+                bits[i] = (words[startIndex + i / 16] & (1 << (i % 16))) != 0;
             }
             return bits;
         }
