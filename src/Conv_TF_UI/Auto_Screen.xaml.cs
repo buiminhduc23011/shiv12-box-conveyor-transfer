@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using Conv_TF_UI.Class;
 using Newtonsoft.Json;
@@ -37,8 +38,73 @@ namespace Conv_TF_UI
 
         private int _boxLogVersion1;
         private int _boxLogVersion2;
-        private string _lastStatusText;
-        private Brush _lastStatusBrush;
+
+        // Bảng màu dịu, freeze sẵn để tick 200ms không cấp phát lại.
+        private static readonly Brush WhiteBrush = Freeze(255, 255, 255);
+        private static readonly Brush ChipOkBrush = Freeze(111, 168, 138);
+        private static readonly Brush ChipBadBrush = Freeze(196, 131, 131);
+        private static readonly Brush ChipManualBrush = Freeze(206, 156, 87);
+        private static readonly Brush ChipIdleBrush = Freeze(156, 168, 180);
+        private static readonly Brush BoxPresentBrush = Freeze(214, 160, 92);
+        private static readonly Brush BoxEmptyFillBrush = Freeze(241, 245, 249);
+        private static readonly Brush BoxEmptyStrokeBrush = Freeze(203, 213, 225);
+        private static readonly DoubleCollection DashedStroke = CreateDash();
+
+        private static Brush Freeze(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+
+        private static DoubleCollection CreateDash()
+        {
+            var dash = new DoubleCollection { 4, 3 };
+            dash.Freeze();
+            return dash;
+        }
+
+        private static void SetText(TextBlock textBlock, string text, Brush brush)
+        {
+            if (!string.Equals(textBlock.Text, text, StringComparison.Ordinal))
+            {
+                textBlock.Text = text;
+            }
+            if (brush != null && !ReferenceEquals(textBlock.Foreground, brush))
+            {
+                textBlock.Foreground = brush;
+            }
+        }
+
+        private static void SetBackground(Border border, Brush brush)
+        {
+            if (!ReferenceEquals(border.Background, brush))
+            {
+                border.Background = brush;
+            }
+        }
+
+        private static void SetFill(Shape shape, Brush brush)
+        {
+            if (!ReferenceEquals(shape.Fill, brush))
+            {
+                shape.Fill = brush;
+            }
+        }
+
+        private static void SetStroke(Shape shape, Brush brush)
+        {
+            if (!ReferenceEquals(shape.Stroke, brush))
+            {
+                shape.Stroke = brush;
+            }
+        }
+
+        private static void SetBadge(Border border, TextBlock textBlock, string text, Brush background)
+        {
+            SetBackground(border, background);
+            SetText(textBlock, text, WhiteBrush);
+        }
 
         public Auto_Screen()
         {
@@ -49,7 +115,7 @@ namespace Conv_TF_UI
 
         private void unloaded(object sender, RoutedEventArgs e)
         {
-            timer.Stop();
+            timer?.Stop();
         }
 
         private void loaded(object sender, RoutedEventArgs e)
@@ -74,7 +140,9 @@ namespace Conv_TF_UI
 
             try
             {
-                Update_Error();
+                update.bt_Blue(bt_Origin_Cum1, IPLC.S_Home_1, false);
+                update.bt_Blue(bt_Origin_Cum2, IPLC.S_Home_2, false);
+                Update_Status();
 
                 string qr1 = Common.DataQR1_ ?? string.Empty;
                 string qr2 = Common.DataQR2_ ?? string.Empty;
@@ -86,39 +154,66 @@ namespace Conv_TF_UI
             }
         }
 
-        private void Update_Error()
+        private void Update_Status()
         {
-            DateTime dateTime = DateTime.Now;
-            string formattedDate = dateTime.ToString("dd/MM/yyyy HH:mm:ss");
-            if (!PLC.Isconnect)
+            bool plcOn = PLC.Isconnect;
+            UpdateLine(1, plcOn, MainWindow.Ur1_Connected);
+            UpdateLine(2, plcOn, MainWindow.Ur2_Connected);
+        }
+
+        private void UpdateLine(int line, bool plcOn, bool urOn)
+        {
+            bool isLine1 = line == 1;
+            bool home = isLine1 ? IPLC.S_Home_1 : IPLC.S_Home_2;
+            bool homeReq = isLine1 ? IPLC.R_Home_1 : IPLC.R_Home_2;
+            bool allow = IPLC.Codition_RB1 != 0;
+            int control = IPLC.Ur_Control_1;
+            int sensorIndex = isLine1 ? 21 : 39; // X25 / X47
+            bool hasBox = plcOn && sensorIndex < IPLC.X.Length && IPLC.X[sensorIndex];
+
+            // Trạng thái thùng
+            Brush boxFill = hasBox ? BoxPresentBrush : BoxEmptyFillBrush;
+            Brush boxStroke = hasBox ? BoxPresentBrush : BoxEmptyStrokeBrush;
+            DoubleCollection dash = hasBox ? null : DashedStroke;
+            string boxText = hasBox ? "CÓ THÙNG" : "KHÔNG CÓ THÙNG";
+
+            if (isLine1)
             {
-                SetErrorStatus("Mất Kết Nối PLC" + "  " + formattedDate, Brushes.Red);
-            }
-            else if (IPLC.List_Error > 0)
-            {
-                string content = AppDatabase.GetErrorContent(IPLC.List_Error).Replace("\r", "").Replace("\n", "");
-                SetErrorStatus(content + "  " + formattedDate, Brushes.Red);
+                SetFill(rect_Box1, boxFill);
+                SetStroke(rect_Box1, boxStroke);
+                if (!ReferenceEquals(rect_Box1.StrokeDashArray, dash)) rect_Box1.StrokeDashArray = dash;
+                SetText(tb_Box1, boxText, hasBox ? WhiteBrush : ChipIdleBrush);
+
+                SetBadge(bd_UrConn1, tb_UrConn1, urOn ? "OK" : "MẤT KN", urOn ? ChipOkBrush : ChipBadBrush);
+                SetBadge(bd_Allow1, tb_Allow1, !plcOn ? "--" : allow ? "CÓ" : "KHÔNG", !plcOn ? ChipIdleBrush : allow ? ChipOkBrush : ChipManualBrush);
+                SetBadge(bd_Req1, tb_Req1, !plcOn ? "--" : ControlText(control), !plcOn ? ChipIdleBrush : control == 0 ? ChipIdleBrush : ChipManualBrush);
+                SetBadge(bd_Home1, tb_Home1, !plcOn ? "--" : home ? "ĐÃ VỀ GỐC" : homeReq ? "ĐANG VỀ GỐC" : "CHƯA VỀ GỐC",
+                    !plcOn ? ChipIdleBrush : home ? ChipOkBrush : homeReq ? ChipManualBrush : ChipBadBrush);
             }
             else
             {
-                SetErrorStatus("Hệ Thống Không Lỗi", Brushes.Green);
+                SetFill(rect_Box2, boxFill);
+                SetStroke(rect_Box2, boxStroke);
+                if (!ReferenceEquals(rect_Box2.StrokeDashArray, dash)) rect_Box2.StrokeDashArray = dash;
+                SetText(tb_Box2, boxText, hasBox ? WhiteBrush : ChipIdleBrush);
+
+                SetBadge(bd_UrConn2, tb_UrConn2, urOn ? "OK" : "MẤT KN", urOn ? ChipOkBrush : ChipBadBrush);
+                SetBadge(bd_Allow2, tb_Allow2, !plcOn ? "--" : allow ? "CÓ" : "KHÔNG", !plcOn ? ChipIdleBrush : allow ? ChipOkBrush : ChipManualBrush);
+                SetBadge(bd_Req2, tb_Req2, !plcOn ? "--" : ControlText(control), !plcOn ? ChipIdleBrush : control == 0 ? ChipIdleBrush : ChipManualBrush);
+                SetBadge(bd_Home2, tb_Home2, !plcOn ? "--" : home ? "ĐÃ VỀ GỐC" : homeReq ? "ĐANG VỀ GỐC" : "CHƯA VỀ GỐC",
+                    !plcOn ? ChipIdleBrush : home ? ChipOkBrush : homeReq ? ChipManualBrush : ChipBadBrush);
             }
-            update.bt_Blue(bt_Origin_Cum1, IPLC.S_Home_1, false);
-            update.bt_Blue(bt_Origin_Cum2, IPLC.S_Home_2, false);
         }
 
-        private void SetErrorStatus(string text, Brush brush)
+        private static string ControlText(int value)
         {
-            if (_lastStatusText != text)
+            switch (value)
             {
-                _lastStatusText = text;
-                lb_Error_Status.Content = text;
-            }
-
-            if (!ReferenceEquals(_lastStatusBrush, brush))
-            {
-                _lastStatusBrush = brush;
-                lb_Error_Status.Foreground = brush;
+                case 0: return "KHÔNG";
+                case 1: return "THAY TẤM";
+                case 2: return "THAY KHAY";
+                case 3: return "RESET HÀNG";
+                default: return "MÃ " + value;
             }
         }
 
@@ -166,7 +261,6 @@ namespace Conv_TF_UI
                 string date = dateTime.ToString("dd/MM/yyyy");
                 int version = NextVersion(lineNo);
 
-                // Ghi SQLite và đọc lại danh sách ở background để không block UI khi quét thùng.
                 List<BoxLogRecord> logs = await Task.Run(() =>
                 {
                     AppDatabase.AddBoxLog(lineNo, boxId, time, date);
@@ -175,10 +269,10 @@ namespace Conv_TF_UI
 
                 if (version != CurrentVersion(lineNo))
                 {
-                    return; // Đã có lượt quét mới hơn, bỏ kết quả cũ.
+                    return;
                 }
 
-                ApplyBoxLogs(lineNo, logs);
+                UpdateBoxCount(lineNo, logs.Count);
             }
             catch
             {
@@ -197,36 +291,23 @@ namespace Conv_TF_UI
                     return;
                 }
 
-                ApplyBoxLogs(lineNo, logs);
+                UpdateBoxCount(lineNo, logs.Count);
             }
             catch
             {
             }
         }
 
-        private void ApplyBoxLogs(int lineNo, List<BoxLogRecord> logs)
+        private void UpdateBoxCount(int lineNo, int count)
         {
-            var items = new List<Box>(logs.Count);
-            int index = 1;
-            foreach (BoxLogRecord log in logs)
-            {
-                items.Add(new Box
-                {
-                    STT = index,
-                    BoxID = log.BoxID,
-                    Time = log.Time,
-                    Date = log.Date
-                });
-                index++;
-            }
-
+            string text = count + " thùng";
             if (lineNo == 1)
             {
-                List_Box_C1.ItemsSource = items;
+                if (tb_Count1.Text != text) tb_Count1.Text = text;
             }
             else
             {
-                List_Box_C2.ItemsSource = items;
+                if (tb_Count2.Text != text) tb_Count2.Text = text;
             }
         }
 

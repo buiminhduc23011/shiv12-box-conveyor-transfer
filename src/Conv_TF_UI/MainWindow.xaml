@@ -17,66 +17,122 @@
         Width="1024"
         WindowStartupLocation="CenterScreen"
         Icon="Image/Logo.png">
+    <Window.Resources>
+        <Style x:Key="WinButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="#334155" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="2">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E2E8F0" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.7" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
     <Grid Margin="0,0,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="32" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <Grid Grid.ColumnSpan="4">
+        <!-- Thanh tiêu đề: kéo di chuyển, thu nhỏ / phóng to / tắt -->
+        <Grid Grid.Row="0" Background="#F1F5F9" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <Border BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" />
+            <TextBlock Text="Băng Tải Chuyển Thùng" Foreground="#64748B" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0">
+                <Button x:Name="bt_WinMinimize" Style="{StaticResource WinButtonStyle}" Content="—" ToolTip="Thu nhỏ" Click="Minimize_Click" />
+                <Button x:Name="bt_WinMaximize" Style="{StaticResource WinButtonStyle}" Content="□" ToolTip="Phóng to" Click="Maximize_Click" />
+                <Button x:Name="bt_WinClose" Style="{StaticResource WinButtonStyle}" Content="✕" ToolTip="Tắt" Click="Close_Click" />
+            </StackPanel>
+        </Grid>
+
+        <Viewbox Grid.Row="1" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Grid Width="1024" Height="568" Background="{DynamicResource MaterialDesignPaper}">
             <StackPanel>
-                <Grid 
-                      Margin="5,0,5,0">
-                    <StackPanel Orientation="Horizontal"
-                                Height="65">
-                        <Image Source="Image/Logo.png"
-                               Height="50"
-                               Width="80"
-                               HorizontalAlignment="Left"
-                               VerticalAlignment="Top"
-                               Margin="10,10,0,0" />
-                        <StackPanel />
-                        <StackPanel Orientation="Horizontal">
-                            <Grid Margin="50,0,0,0"
-                                  Height="70"
-                                  Width="700">
-                                <Label
-                                    Content="Băng Tải Chuyển Thùng"
-                                       Foreground="Black"
-                                       FontSize="40"
-                                       FontStyle="Normal"
-                                       FontWeight="Bold"
-                                       FontFamily="Source Sans Pro"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Top" />
-                            </Grid>
-                            <Grid HorizontalAlignment="Center"
-                                  VerticalAlignment="Center">
-                                <StackPanel>
-                                    <Label Content="18/05/2023 20:11:30"
-                                           x:Name="lb_DayNow"
-                                           Foreground="Black"
-                                           FontSize="15"
-                                           FontStyle="Normal"
-                                           FontWeight="Bold"
-                                           FontFamily="Source Sans Pro"
-                                           HorizontalAlignment="Left"></Label>
-
-                                    <Label Content="Không Xác Định"
-       x:Name="lb_S_AM"
-       Foreground="Black"
-       FontSize="18"
-       FontStyle="Normal"
-       FontWeight="Bold"
-       FontFamily="Source Sans Pro"
-       HorizontalAlignment="Left"></Label>
-                                </StackPanel>
-                            </Grid>
+                <Grid Margin="5,3,5,0" Height="62">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="92" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Image Grid.Column="0"
+                           Source="Image/Logo.png"
+                           Height="46"
+                           Width="74"
+                           HorizontalAlignment="Left"
+                           VerticalAlignment="Center" />
+                    <Grid Grid.Column="1" Margin="0,0,8,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="28" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border x:Name="bd_Error_Status" Grid.Row="0" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="2" Background="#F1F5F9">
+                            <Label x:Name="lb_Error_Status" Content="Hệ Thống Không Lỗi" Foreground="#4B7F63" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="0" />
+                        </Border>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,5,0,0">
+                            <Border x:Name="bd_Plc" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
+                                <TextBlock x:Name="tb_Plc" Text="PLC" Foreground="White" FontSize="11" FontWeight="Bold" />
+                            </Border>
+                            <Border x:Name="bd_Ur1" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
+                                <TextBlock x:Name="tb_Ur1" Text="UR1" Foreground="White" FontSize="11" FontWeight="Bold" />
+                            </Border>
+                            <Border x:Name="bd_Ur2" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
+                                <TextBlock x:Name="tb_Ur2" Text="UR2" Foreground="White" FontSize="11" FontWeight="Bold" />
+                            </Border>
+                            <Border x:Name="bd_Qr1" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
+                                <TextBlock x:Name="tb_Qr1" Text="QR1" Foreground="White" FontSize="11" FontWeight="Bold" />
+                            </Border>
+                            <Border x:Name="bd_Qr2" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
+                                <TextBlock x:Name="tb_Qr2" Text="QR2" Foreground="White" FontSize="11" FontWeight="Bold" />
+                            </Border>
+                            <Border x:Name="bd_Server" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
+                                <TextBlock x:Name="tb_Server" Text="Server" Foreground="White" FontSize="11" FontWeight="Bold" />
+                            </Border>
+                            <Border x:Name="bd_Mode" Background="#94A3B8" CornerRadius="2" Padding="9,2">
+                                <TextBlock x:Name="tb_Mode" Text="Chế độ: --" Foreground="White" FontSize="11" FontWeight="Bold" />
+                            </Border>
                         </StackPanel>
-
+                    </Grid>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,4,0">
+                        <Label Content="18/05/2023 20:11:30"
+                               x:Name="lb_DayNow"
+                               Foreground="#334155"
+                               FontSize="12"
+                               FontWeight="Bold"
+                               HorizontalAlignment="Right"
+                               Padding="0" />
+                        <Label Content="Không Xác Định"
+                               x:Name="lb_S_AM"
+                               Foreground="#334155"
+                               FontSize="13"
+                               FontWeight="Bold"
+                               HorizontalAlignment="Right"
+                               Padding="0"
+                               Visibility="Collapsed" />
                     </StackPanel>
                 </Grid>
 
                 <StackPanel Orientation="Horizontal"
-                            Margin="5,5,0,0"
-                            Height="490"
-                            Width="1080">
+                            Margin="5,3,0,0"
+                            Height="500"
+                            Width="1014">
                     <Grid 
                          
                           Width="115">
@@ -164,13 +220,14 @@
                     <Grid Margin="5,0,0,0">
                         <Border BorderBrush="Black"
 BorderThickness="1" />
-                        <StackPanel x:Name="Pannel_Monitor"
+                        <Grid x:Name="Pannel_Monitor"
                                     Width="880"
-                                    Height="490" />
+                                    Height="500" />
                     </Grid>
                 </StackPanel>
             </StackPanel>
-        </Grid>
+            </Grid>
+        </Viewbox>
 
     </Grid>
 

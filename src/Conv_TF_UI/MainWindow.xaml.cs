@@ -12,6 +12,7 @@ using System.Linq.Expressions;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.IO;
 using System.Windows.Media.Media3D;
 
@@ -31,6 +32,13 @@ namespace Conv_TF_UI
 
         private static readonly Brush NavActiveBrush = CreateNavBrush(100, 149, 237);
         private static readonly Brush NavInactiveBrush = CreateNavBrush(255, 255, 255);
+        private static readonly Brush HdrOkBrush = CreateNavBrush(111, 168, 138);
+        private static readonly Brush HdrBadBrush = CreateNavBrush(196, 131, 131);
+        private static readonly Brush HdrManualBrush = CreateNavBrush(206, 156, 87);
+        private static readonly Brush HdrErrorBgBrush = CreateNavBrush(248, 227, 227);
+        private static readonly Brush HdrOkBgBrush = CreateNavBrush(230, 242, 234);
+        private static readonly Brush HdrTextRedBrush = CreateNavBrush(154, 91, 91);
+        private static readonly Brush HdrTextGreenBrush = CreateNavBrush(75, 127, 99);
 
         private static Brush CreateNavBrush(byte r, byte g, byte b)
         {
@@ -70,6 +78,96 @@ namespace Conv_TF_UI
         private int Flag_Er = 0;
         private bool flag_Send_QR1 = false;
         private bool flag_Send_QR2 = false;
+        private bool _isWindowMaximized = false;
+        private Rect _normalBounds;
+
+        private void Minimize_Click(object sender, RoutedEventArgs e)
+        {
+            WindowState = WindowState.Minimized;
+        }
+
+        private void Maximize_Click(object sender, RoutedEventArgs e)
+        {
+            ToggleMaximize();
+        }
+
+        private void Close_Click(object sender, RoutedEventArgs e)
+        {
+            Close();
+        }
+
+        private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (IsInsideButton(e.OriginalSource as DependencyObject))
+            {
+                return;
+            }
+
+            if (e.ClickCount == 2)
+            {
+                ToggleMaximize();
+                return;
+            }
+
+            if (e.LeftButton == MouseButtonState.Pressed)
+            {
+                if (_isWindowMaximized)
+                {
+                    ToggleMaximize();
+                }
+
+                try
+                {
+                    DragMove();
+                }
+                catch
+                {
+                    // Bỏ qua nếu chuột đã nhả trước khi DragMove.
+                }
+            }
+        }
+
+        private static bool IsInsideButton(DependencyObject source)
+        {
+            while (source != null)
+            {
+                if (source is Button)
+                {
+                    return true;
+                }
+
+                source = source is Visual || source is Visual3D
+                    ? VisualTreeHelper.GetParent(source)
+                    : LogicalTreeHelper.GetParent(source);
+            }
+
+            return false;
+        }
+
+        private void ToggleMaximize()
+        {
+            if (_isWindowMaximized)
+            {
+                _isWindowMaximized = false;
+                Left = _normalBounds.Left;
+                Top = _normalBounds.Top;
+                Width = _normalBounds.Width;
+                Height = _normalBounds.Height;
+                bt_WinMaximize.Content = "□";
+                bt_WinMaximize.ToolTip = "Phóng to";
+                return;
+            }
+
+            _normalBounds = new Rect(Left, Top, Width, Height);
+            Rect workArea = SystemParameters.WorkArea;
+            Left = workArea.Left;
+            Top = workArea.Top;
+            Width = workArea.Width;
+            Height = workArea.Height;
+            _isWindowMaximized = true;
+            bt_WinMaximize.Content = "❐";
+            bt_WinMaximize.ToolTip = "Thu nhỏ xuống";
+        }
         public MainWindow()
         {
             InitializeComponent();
@@ -83,6 +181,12 @@ namespace Conv_TF_UI
         }
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
+            // Màn 7 inch có thể nhỏ hơn 1024x600 hoặc bị taskbar chiếm chỗ:
+            // kẹp cửa sổ vào vùng làm việc, Viewbox sẽ tự scale nội dung cho vừa.
+            Rect workArea = SystemParameters.WorkArea;
+            if (Width > workArea.Width) Width = workArea.Width;
+            if (Height > workArea.Height) Height = workArea.Height;
+
             Common.Init();
             plc.Start();
             //
@@ -594,17 +698,69 @@ namespace Conv_TF_UI
                 bool resetError = IPLC.Reset_Error;
                 string dayNow = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
                 string modeText = IPLC.S_AM ? "Tự Động" : "Bằng Tay";
+                bool plcOn = PLC.Isconnect;
+                bool ur1On = Ur1_Connected;
+                bool ur2On = Ur2_Connected;
+                bool qr1On = isSerialPort1Initialized;
+                bool qr2On = isSerialPort2Initialized;
+                bool serverOn = ConnectSocket;
+                bool autoMode = IPLC.S_AM;
+                bool isError = !plcOn || IPLC.List_Error > 0;
+                string errorText;
+                if (!plcOn)
+                {
+                    errorText = "Mất Kết Nối PLC  " + dayNow;
+                }
+                else if (IPLC.List_Error > 0)
+                {
+                    string content = (AppDatabase.GetErrorContent(IPLC.List_Error) ?? "").Replace("\r", "").Replace("\n", "");
+                    errorText = content + "  " + dayNow;
+                }
+                else
+                {
+                    errorText = "Hệ Thống Không Lỗi";
+                }
+
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
                     Ud.bt_Blue(bt_Reset, resetError, false);
                     if (!Equals(lb_DayNow.Content, dayNow)) lb_DayNow.Content = dayNow;
                     if (!Equals(lb_S_AM.Content, modeText)) lb_S_AM.Content = modeText;
+                    UpdateHeaderStatus(plcOn, ur1On, ur2On, qr1On, qr2On, serverOn, autoMode, isError, errorText);
                 }));
                 
                 Thread.Sleep(500);
 
             }
         }
+        private void UpdateHeaderStatus(bool plcOn, bool ur1On, bool ur2On, bool qr1On, bool qr2On, bool serverOn, bool autoMode, bool isError, string errorText)
+        {
+            SetHeaderChip(bd_Plc, tb_Plc, "PLC", plcOn);
+            SetHeaderChip(bd_Ur1, tb_Ur1, "UR1", ur1On);
+            SetHeaderChip(bd_Ur2, tb_Ur2, "UR2", ur2On);
+            SetHeaderChip(bd_Qr1, tb_Qr1, "QR1", qr1On);
+            SetHeaderChip(bd_Qr2, tb_Qr2, "QR2", qr2On);
+            SetHeaderChip(bd_Server, tb_Server, "Server", serverOn);
+
+            Brush modeBrush = autoMode ? HdrOkBrush : HdrManualBrush;
+            if (!ReferenceEquals(bd_Mode.Background, modeBrush)) bd_Mode.Background = modeBrush;
+            string modeLabel = "Chế độ: " + (autoMode ? "TỰ ĐỘNG" : "BẰNG TAY");
+            if (tb_Mode.Text != modeLabel) tb_Mode.Text = modeLabel;
+
+            Brush errorBg = isError ? HdrErrorBgBrush : HdrOkBgBrush;
+            if (!ReferenceEquals(bd_Error_Status.Background, errorBg)) bd_Error_Status.Background = errorBg;
+            Brush errorFg = isError ? HdrTextRedBrush : HdrTextGreenBrush;
+            if (!ReferenceEquals(lb_Error_Status.Foreground, errorFg)) lb_Error_Status.Foreground = errorFg;
+            if (!Equals(lb_Error_Status.Content, errorText)) lb_Error_Status.Content = errorText;
+        }
+
+        private static void SetHeaderChip(Border border, TextBlock text, string name, bool ok)
+        {
+            Brush background = ok ? HdrOkBrush : HdrBadBrush;
+            if (!ReferenceEquals(border.Background, background)) border.Background = background;
+            if (text.Text != name) text.Text = name;
+        }
+
         private Auto_Screen GetAutoScreen()
         {
             return _autoScreen ??= new Auto_Screen();
