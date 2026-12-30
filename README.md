@@ -12,10 +12,28 @@ MC Protocol A-compatible binary 1E TCP). Service Node.js `Server_PLC` cũ đã �
   tự kết nối lại khi mất kết nối và giữ nguyên các cờ tĩnh `IPLC` cho các màn hình.
 - `Conv_TF_UI/Robot_3_Axis_UI/Libs/DBI`: DLL DBI được build từ
   <https://github.com/buiminhduc23011/DBI.Drivers> (xem `Libs/DBI/README.md`).
+- `Class/AppDatabase.cs`: toàn bộ dữ liệu cục bộ lưu trong SQLite tại
+  `%LOCALAPPDATA%\Conv_TF_UI\conv_tf_ui.db` (có thể đổi thư mục bằng biến môi trường
+  `CONV_TF_UI_DATA_DIR`).
 
-## Cấu hình `scnn.ini`
+## Lưu trữ SQLite
 
-Đặt file `scnn.ini` cạnh file chạy `Conv_TF_UI.exe` (hoặc thư mục làm việc hiện tại).
+Các bảng trong `conv_tf_ui.db`:
+
+| Bảng | Dữ liệu |
+| --- | --- |
+| `settings` | Cấu hình Robot/QR/PLC/Server (thay cho `scnn.ini`) |
+| `error_catalog` | Danh sách mô tả lỗi (thay cho `List_Error.ini`) |
+| `error_history` | Lịch sử lỗi hiển thị ở màn hình History (thay cho `History.json`) |
+| `box_logs` | Log thùng quét QR cụm 1/2 (thay cho `BoxC1.log`, `BoxC2.log`) |
+
+Lần chạy đầu tiên của bản mới sẽ tự động import các file cũ nằm cạnh app (nếu có) vào SQLite
+một lần duy nhất; sau đó app chỉ đọc/ghi SQLite. Có thể xóa các file cũ sau khi kiểm tra dữ liệu.
+
+## Cấu hình
+
+Cấu hình được nhập trực tiếp trong màn hình **Setting** rồi bấm **Save** (ghi vào bảng `settings`).
+Nếu nâng cấp từ bản cũ còn file `scnn.ini`, app sẽ tự import lần đầu. Các khóa cấu hình:
 
 ```json
 {
@@ -35,9 +53,8 @@ MC Protocol A-compatible binary 1E TCP). Service Node.js `Server_PLC` cũ đã �
 ```
 
 > **Lưu ý khi nâng cấp từ bản cũ:** trước đây `IP_PLC` / `Port_PLC` là địa chỉ của service
-> Node.js trung gian (ví dụ `...:8080`). Nay đây là địa chỉ PLC thật (IP/port MC Protocol, ví dụ
-> `192.168.1.101:5002` như cấu hình cũ trong `Server_PLC/PLC.js`). Hãy cập nhật lại `scnn.ini`
-> hoặc nhập trực tiếp trong màn hình **Setting** rồi bấm **Save**.
+> Node.js trung gian (ví dụ `...:8080`). Nay đây là địa chỉ PLC thật (IP/port MC Protocol của
+> FX3U-ENET-ADP). Hãy nhập đúng IP/port PLC trong màn hình **Setting** rồi bấm **Save**.
 
 ## Build và chạy
 

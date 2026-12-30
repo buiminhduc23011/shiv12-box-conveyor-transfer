@@ -1,0 +1,543 @@
+using Microsoft.Data.Sqlite;
+using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace Conv_TF_UI.Class
+{
+    public sealed class ErrorHistoryRecord
+    {
+        public string Content_ { get; set; }
+        public string Time { get; set; }
+    }
+
+    public sealed class BoxLogRecord
+    {
+        public string BoxID { get; set; }
+        public string Time { get; set; }
+        public string Date { get; set; }
+    }
+
+    /// <summary>
+    /// Lưu toàn bộ dữ liệu cục bộ vào SQLite tại %LOCALAPPDATA%\\Conv_TF_UI\\conv_tf_ui.db.
+    /// Lần chạy đầu tiên tự import các file cũ (scnn.ini, List_Error.ini, History.json, BoxC1.log, BoxC2.log).
+    /// </summary>
+    public static class AppDatabase
+    {
+        private const string AppFolderName = "Conv_TF_UI";
+        private const string DatabaseFileName = "conv_tf_ui.db";
+
+        private static readonly object InitLock = new object();
+        private static bool _initialized;
+        private static string _databasePath;
+
+        public static string DataDirectory
+        {
+            get
+            {
+                string overrideDir = Environment.GetEnvironmentVariable("CONV_TF_UI_DATA_DIR");
+                if (!string.IsNullOrWhiteSpace(overrideDir))
+                {
+                    return Path.GetFullPath(overrideDir);
+                }
+
+                return Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    AppFolderName);
+            }
+        }
+
+        public static string DatabasePath
+        {
+            get
+            {
+                EnsureInitialized();
+                return _databasePath;
+            }
+        }
+
+        public static void Initialize()
+        {
+            EnsureInitialized();
+        }
+
+        private static void EnsureInitialized()
+        {
+            if (_initialized)
+            {
+                return;
+            }
+
+            lock (InitLock)
+            {
+                if (_initialized)
+                {
+                    return;
+                }
+
+                string directory = DataDirectory;
+                Directory.CreateDirectory(directory);
+                _databasePath = Path.Combine(directory, DatabaseFileName);
+
+                using (SqliteConnection connection = OpenConnection())
+                {
+                    using (SqliteCommand pragma = connection.CreateCommand())
+                    {
+                        pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;";
+                        pragma.ExecuteNonQuery();
+                    }
+
+                    CreateSchema(connection);
+                    ImportLegacyFiles(connection);
+                }
+
+                _initialized = true;
+            }
+        }
+
+        private static SqliteConnection OpenConnection()
+        {
+            var builder = new SqliteConnectionStringBuilder
+            {
+                DataSource = _databasePath,
+                Mode = SqliteOpenMode.ReadWriteCreate,
+                ForeignKeys = true
+            };
+
+            var connection = new SqliteConnection(builder.ToString());
+            connection.Open();
+
+            using (SqliteCommand pragma = connection.CreateCommand())
+            {
+                pragma.CommandText = "PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;";
+                pragma.ExecuteNonQuery();
+            }
+
+            return connection;
+        }
+
+        private static void CreateSchema(SqliteConnection connection)
+        {
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = @"
+CREATE TABLE IF NOT EXISTS settings (
+    setting_key TEXT PRIMARY KEY NOT NULL,
+    setting_value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS error_catalog (
+    id INTEGER PRIMARY KEY NOT NULL,
+    content TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS error_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    content TEXT NOT NULL,
+    log_time TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS box_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    line_no INTEGER NOT NULL CHECK (line_no IN (1, 2)),
+    box_id TEXT NOT NULL,
+    log_time TEXT NOT NULL,
+    log_date TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_box_logs_line_date
+    ON box_logs (line_no, log_date);
+
+CREATE TABLE IF NOT EXISTS meta (
+    meta_key TEXT PRIMARY KEY NOT NULL,
+    meta_value TEXT NOT NULL
+);";
+            command.ExecuteNonQuery();
+        }
+
+        private static void ImportLegacyFiles(SqliteConnection connection)
+        {
+            ImportLegacySettings(connection);
+            ImportLegacyErrorCatalog(connection);
+            ImportLegacyErrorHistory(connection);
+            ImportLegacyBoxLogs(connection, 1, "BoxC1.log", "legacy_box1_imported_v1");
+            ImportLegacyBoxLogs(connection, 2, "BoxC2.log", "legacy_box2_imported_v1");
+        }
+
+        private static void ImportLegacySettings(SqliteConnection connection)
+        {
+            const string marker = "legacy_scnn_imported_v1";
+            if (HasMeta(connection, marker))
+            {
+                return;
+            }
+
+            try
+            {
+                string path = FindLegacyFile("scnn.ini");
+                if (path != null)
+                {
+                    string text = File.ReadAllText(path);
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        JObject obj = JObject.Parse(text);
+                        var settings = new Dictionary<string, string>(StringComparer.Ordinal);
+                        foreach (JProperty property in obj.Properties())
+                        {
+                            settings[property.Name] = property.Value.Type == JTokenType.Null
+                                ? string.Empty
+                                : property.Value.ToString();
+                        }
+
+                        if (settings.Count > 0)
+                        {
+                            SaveSettings(connection, null, settings);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // File cũ lỗi/không đọc được: bỏ qua, app vẫn dùng DB mới.
+            }
+
+            SetMeta(connection, marker);
+        }
+
+        private static void ImportLegacyErrorCatalog(SqliteConnection connection)
+        {
+            const string marker = "legacy_error_catalog_imported_v1";
+            if (HasMeta(connection, marker))
+            {
+                return;
+            }
+
+            try
+            {
+                string path = FindLegacyFile("List_Error.ini");
+                if (path != null)
+                {
+                    string text = File.ReadAllText(path);
+                    string[] lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+                    using SqliteTransaction transaction = connection.BeginTransaction();
+                    using SqliteCommand command = connection.CreateCommand();
+                    command.Transaction = transaction;
+                    command.CommandText = "INSERT OR REPLACE INTO error_catalog (id, content) VALUES ($id, $content);";
+                    SqliteParameter idParameter = command.Parameters.Add("$id", SqliteType.Integer);
+                    SqliteParameter contentParameter = command.Parameters.Add("$content", SqliteType.Text);
+
+                    int id = 1;
+                    foreach (string rawLine in lines)
+                    {
+                        idParameter.Value = id;
+                        contentParameter.Value = rawLine.TrimEnd('\r');
+                        command.ExecuteNonQuery();
+                        id++;
+                    }
+
+                    transaction.Commit();
+                }
+            }
+            catch
+            {
+                // Bỏ qua file cũ lỗi.
+            }
+
+            SetMeta(connection, marker);
+        }
+
+        private static void ImportLegacyErrorHistory(SqliteConnection connection)
+        {
+            const string marker = "legacy_error_history_imported_v1";
+            if (HasMeta(connection, marker))
+            {
+                return;
+            }
+
+            try
+            {
+                string path = FindLegacyFile("History.json");
+                if (path != null)
+                {
+                    string text = File.ReadAllText(path);
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        JArray array = JArray.Parse(text);
+                        using SqliteTransaction transaction = connection.BeginTransaction();
+                        using SqliteCommand command = connection.CreateCommand();
+                        command.Transaction = transaction;
+                        command.CommandText = "INSERT INTO error_history (content, log_time) VALUES ($content, $time);";
+                        SqliteParameter contentParameter = command.Parameters.Add("$content", SqliteType.Text);
+                        SqliteParameter timeParameter = command.Parameters.Add("$time", SqliteType.Text);
+
+                        foreach (JToken token in array)
+                        {
+                            var obj = token as JObject;
+                            contentParameter.Value = (string)obj?["Content_"] ?? string.Empty;
+                            timeParameter.Value = (string)obj?["Time"] ?? string.Empty;
+                            command.ExecuteNonQuery();
+                        }
+
+                        transaction.Commit();
+                    }
+                }
+            }
+            catch
+            {
+                // Bỏ qua file cũ lỗi.
+            }
+
+            SetMeta(connection, marker);
+        }
+
+        private static void ImportLegacyBoxLogs(SqliteConnection connection, int lineNo, string fileName, string marker)
+        {
+            if (HasMeta(connection, marker))
+            {
+                return;
+            }
+
+            try
+            {
+                string path = FindLegacyFile(fileName);
+                if (path != null)
+                {
+                    string text = File.ReadAllText(path);
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        JArray array = JArray.Parse(text);
+                        using SqliteTransaction transaction = connection.BeginTransaction();
+                        using SqliteCommand command = connection.CreateCommand();
+                        command.Transaction = transaction;
+                        command.CommandText = @"
+INSERT INTO box_logs (line_no, box_id, log_time, log_date)
+VALUES ($line, $box_id, $time, $date);";
+                        SqliteParameter lineParameter = command.Parameters.Add("$line", SqliteType.Integer);
+                        SqliteParameter boxParameter = command.Parameters.Add("$box_id", SqliteType.Text);
+                        SqliteParameter timeParameter = command.Parameters.Add("$time", SqliteType.Text);
+                        SqliteParameter dateParameter = command.Parameters.Add("$date", SqliteType.Text);
+                        lineParameter.Value = lineNo;
+
+                        foreach (JToken token in array)
+                        {
+                            var obj = token as JObject;
+                            boxParameter.Value = (string)obj?["BoxID"] ?? string.Empty;
+                            timeParameter.Value = (string)obj?["Time"] ?? string.Empty;
+                            dateParameter.Value = (string)obj?["Date"] ?? string.Empty;
+                            command.ExecuteNonQuery();
+                        }
+
+                        transaction.Commit();
+                    }
+                }
+            }
+            catch
+            {
+                // Bỏ qua file cũ lỗi.
+            }
+
+            SetMeta(connection, marker);
+        }
+
+        private static string FindLegacyFile(string fileName)
+        {
+            string currentPath = Path.Combine(Directory.GetCurrentDirectory(), fileName);
+            if (File.Exists(currentPath))
+            {
+                return currentPath;
+            }
+
+            string basePath = Path.Combine(AppContext.BaseDirectory, fileName);
+            return File.Exists(basePath) ? basePath : null;
+        }
+
+        private static bool HasMeta(SqliteConnection connection, string key)
+        {
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "SELECT 1 FROM meta WHERE meta_key = $key LIMIT 1;";
+            command.Parameters.Add("$key", SqliteType.Text).Value = key;
+            return command.ExecuteScalar() != null;
+        }
+
+        private static void SetMeta(SqliteConnection connection, string key)
+        {
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "INSERT OR REPLACE INTO meta (meta_key, meta_value) VALUES ($key, $value);";
+            command.Parameters.Add("$key", SqliteType.Text).Value = key;
+            command.Parameters.Add("$value", SqliteType.Text).Value = "1";
+            command.ExecuteNonQuery();
+        }
+
+        public static Dictionary<string, string> GetAllSettings()
+        {
+            EnsureInitialized();
+            var result = new Dictionary<string, string>(StringComparer.Ordinal);
+            using SqliteConnection connection = OpenConnection();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "SELECT setting_key, setting_value FROM settings;";
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                result[reader.GetString(0)] = reader.GetString(1);
+            }
+            return result;
+        }
+
+        public static void SaveSettings(IDictionary<string, string> settings)
+        {
+            if (settings == null)
+            {
+                throw new ArgumentNullException(nameof(settings));
+            }
+
+            EnsureInitialized();
+            using SqliteConnection connection = OpenConnection();
+            SaveSettings(connection, null, settings);
+        }
+
+        private static void SaveSettings(
+            SqliteConnection connection,
+            SqliteTransaction transaction,
+            IDictionary<string, string> settings)
+        {
+            SqliteTransaction ownTransaction = transaction == null ? connection.BeginTransaction() : null;
+            try
+            {
+                using SqliteCommand command = connection.CreateCommand();
+                command.Transaction = ownTransaction ?? transaction;
+                command.CommandText = @"
+INSERT INTO settings (setting_key, setting_value) VALUES ($key, $value)
+ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value;";
+                SqliteParameter keyParameter = command.Parameters.Add("$key", SqliteType.Text);
+                SqliteParameter valueParameter = command.Parameters.Add("$value", SqliteType.Text);
+
+                foreach (KeyValuePair<string, string> setting in settings)
+                {
+                    keyParameter.Value = setting.Key;
+                    valueParameter.Value = setting.Value ?? string.Empty;
+                    command.ExecuteNonQuery();
+                }
+
+                ownTransaction?.Commit();
+            }
+            finally
+            {
+                ownTransaction?.Dispose();
+            }
+        }
+
+        public static string GetErrorContent(int errorIndex)
+        {
+            if (errorIndex <= 0)
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                EnsureInitialized();
+                using SqliteConnection connection = OpenConnection();
+                using SqliteCommand command = connection.CreateCommand();
+                command.CommandText = "SELECT content FROM error_catalog WHERE id = $id LIMIT 1;";
+                command.Parameters.Add("$id", SqliteType.Integer).Value = errorIndex;
+                object content = command.ExecuteScalar();
+                if (content != null && content != DBNull.Value)
+                {
+                    return Convert.ToString(content) ?? string.Empty;
+                }
+            }
+            catch
+            {
+                // Không có DB thì trả về chuỗi an toàn phía dưới.
+            }
+
+            return "Lỗi PLC #" + errorIndex;
+        }
+
+        public static void AddErrorHistory(string content, string time)
+        {
+            EnsureInitialized();
+            using SqliteConnection connection = OpenConnection();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "INSERT INTO error_history (content, log_time) VALUES ($content, $time);";
+            command.Parameters.Add("$content", SqliteType.Text).Value = content ?? string.Empty;
+            command.Parameters.Add("$time", SqliteType.Text).Value = time ?? string.Empty;
+            command.ExecuteNonQuery();
+        }
+
+        public static List<ErrorHistoryRecord> GetErrorHistory(int limit = 1000)
+        {
+            EnsureInitialized();
+            if (limit < 1)
+            {
+                limit = 1;
+            }
+
+            var result = new List<ErrorHistoryRecord>();
+            using SqliteConnection connection = OpenConnection();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = @"
+SELECT content, log_time
+FROM error_history
+ORDER BY id DESC
+LIMIT $limit;";
+            command.Parameters.Add("$limit", SqliteType.Integer).Value = limit;
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                result.Add(new ErrorHistoryRecord
+                {
+                    Content_ = reader.GetString(0),
+                    Time = reader.GetString(1)
+                });
+            }
+            return result;
+        }
+
+        public static void AddBoxLog(int lineNo, string boxId, string time, string date)
+        {
+            if (lineNo != 1 && lineNo != 2)
+            {
+                throw new ArgumentOutOfRangeException(nameof(lineNo), "Chỉ hỗ trợ cụm 1 hoặc cụm 2.");
+            }
+
+            EnsureInitialized();
+            using SqliteConnection connection = OpenConnection();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = @"
+INSERT INTO box_logs (line_no, box_id, log_time, log_date)
+VALUES ($line, $box_id, $time, $date);";
+            command.Parameters.Add("$line", SqliteType.Integer).Value = lineNo;
+            command.Parameters.Add("$box_id", SqliteType.Text).Value = boxId ?? string.Empty;
+            command.Parameters.Add("$time", SqliteType.Text).Value = time ?? string.Empty;
+            command.Parameters.Add("$date", SqliteType.Text).Value = date ?? string.Empty;
+            command.ExecuteNonQuery();
+        }
+
+        public static List<BoxLogRecord> GetBoxLogsByDate(int lineNo, string date)
+        {
+            EnsureInitialized();
+            var result = new List<BoxLogRecord>();
+            using SqliteConnection connection = OpenConnection();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = @"
+SELECT box_id, log_time, log_date
+FROM box_logs
+WHERE line_no = $line AND log_date = $date
+ORDER BY id DESC;";
+            command.Parameters.Add("$line", SqliteType.Integer).Value = lineNo;
+            command.Parameters.Add("$date", SqliteType.Text).Value = date ?? string.Empty;
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                result.Add(new BoxLogRecord
+                {
+                    BoxID = reader.GetString(0),
+                    Time = reader.GetString(1),
+                    Date = reader.GetString(2)
+                });
+            }
+            return result;
+        }
+    }
+}

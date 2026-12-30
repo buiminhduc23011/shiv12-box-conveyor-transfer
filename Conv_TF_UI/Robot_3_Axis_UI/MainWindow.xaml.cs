@@ -57,7 +57,6 @@ namespace Conv_TF_UI
         //
         PLC plc = new PLC();
         //
-        Log log = new Log();
         private int Flag_Er = 0;
         private bool flag_Send_QR1 = false;
         private bool flag_Send_QR2 = false;
@@ -376,12 +375,8 @@ namespace Conv_TF_UI
                     {
                         DateTime dateTime = DateTime.Now;
                         string formattedDate_ = dateTime.ToString("dd/MM/yyyy HH:mm:ss");
-                        string json_ = File.ReadAllText(Common.PathList_Error);
-                        string[] errorArray = json_.Split(new[] { "\n" }, StringSplitOptions.RemoveEmptyEntries);
-                        string json = File.ReadAllText(Common.PathHistory);
-                        json = json.Remove(json.Length - 1);
-                        json = json + "," + "{\"Content_\": " + "\"" + errorArray[IPLC.List_Error - 1].Replace("\r", "").Replace("\n", "") + "\"," + "\"Time\": " + "\"" + formattedDate_ + "\"}" + "]";
-                        File.WriteAllText(Common.PathHistory, json);
+                        string content = AppDatabase.GetErrorContent(IPLC.List_Error).Replace("\r", "").Replace("\n", "");
+                        AppDatabase.AddErrorHistory(content, formattedDate_);
                     }
                 }
                 else

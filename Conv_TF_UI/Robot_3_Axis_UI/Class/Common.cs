@@ -1,19 +1,12 @@
-﻿using Newtonsoft.Json.Linq;
-using System;
-using System.IO;
-using System.Linq;
+﻿using System;
+using System.Collections.Generic;
 using System.Net.NetworkInformation;
-using System.Windows.Controls;
+using System.Linq;
 
 namespace Conv_TF_UI.Class
 {
     public static class Common
     {
-        public static string PathSetting = "scnn.ini";
-        public static string PathHistory = "History.json";
-        public static string PathList_Error = "List_Error.ini";
-        public static string PathBoxC1 = "BoxC1.log";
-        public static string PathBoxC2 = "BoxC2.log";
         public static string GetMacAddress()
         {
             string macAddress = "";
@@ -56,31 +49,43 @@ namespace Conv_TF_UI.Class
 
         public static void Init()
         {
-            string filePath = PathSetting;
             try
             {
-                string jsonContent = File.ReadAllText(filePath);
-                JObject jsonObject = JObject.Parse(jsonContent);
-                Port_QR_1 = (string)jsonObject["Port_QR_1"];
-                IP_Robot_1 = (string)jsonObject["IP_Robot_1"];
-                Port_Robot_1 = int.Parse(jsonObject["Port_Port_1"].ToString());
-                ID_Robot_1 = (string)jsonObject["IDUR1"];
+                AppDatabase.Initialize();
+                Dictionary<string, string> settings = AppDatabase.GetAllSettings();
+
+                Port_QR_1 = GetString(settings, "Port_QR_1");
+                IP_Robot_1 = GetString(settings, "IP_Robot_1");
+                Port_Robot_1 = GetInt(settings, "Port_Port_1");
+                ID_Robot_1 = GetString(settings, "IDUR1");
                 //
-                Port_QR_2 = (string)jsonObject["Port_QR_2"];
-                IP_Robot_2 = (string)jsonObject["IP_Robot_2"];
-                Port_Robot_2 = int.Parse(jsonObject["Port_Port_2"].ToString());
-                ID_Robot_2 = (string)jsonObject["IDUR2"];
+                Port_QR_2 = GetString(settings, "Port_QR_2");
+                IP_Robot_2 = GetString(settings, "IP_Robot_2");
+                Port_Robot_2 = GetInt(settings, "Port_Port_2");
+                ID_Robot_2 = GetString(settings, "IDUR2");
                 //
-                IP_PLC = (string)jsonObject["IP_PLC"];
-                Port_PLC = int.Parse(jsonObject["Port_PLC"].ToString());
+                IP_PLC = GetString(settings, "IP_PLC");
+                Port_PLC = GetInt(settings, "Port_PLC");
                 //
-                IP_Server = (string)jsonObject["IP_Server"];
-                Port_Server = int.Parse(jsonObject["Port_Server"].ToString());
+                IP_Server = GetString(settings, "IP_Server");
+                Port_Server = GetInt(settings, "Port_Server");
             }
             catch (Exception ex)
             {
                 Console.WriteLine("Error: " + ex.Message);
             }
+        }
+
+        private static string GetString(Dictionary<string, string> settings, string key)
+        {
+            return settings.TryGetValue(key, out string value) ? value : string.Empty;
+        }
+
+        private static int GetInt(Dictionary<string, string> settings, string key)
+        {
+            return settings.TryGetValue(key, out string value) && int.TryParse(value, out int parsed)
+                ? parsed
+                : 0;
         }
     }
 }

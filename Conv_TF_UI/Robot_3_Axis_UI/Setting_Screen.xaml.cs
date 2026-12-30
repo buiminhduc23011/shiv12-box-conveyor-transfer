@@ -100,33 +100,39 @@ namespace Conv_TF_UI
 
         private void bt_Save_Click(object sender, RoutedEventArgs e)
         {
-            object data_Setting = new
+            var settings = new Dictionary<string, string>
             {
-                Port_QR_1 = txb_Port_1.Text,
-                IP_Robot_1 = txb_Ip_Robot_1.Text,
-                Port_Port_1 = txb_Port_Robot_1.Text,
-                IDUR1 = txb_Name_UR1.Text,
+                ["Port_QR_1"] = txb_Port_1.Text,
+                ["IP_Robot_1"] = txb_Ip_Robot_1.Text,
+                ["Port_Port_1"] = txb_Port_Robot_1.Text,
+                ["IDUR1"] = txb_Name_UR1.Text,
                 //
-                Port_QR_2 = txb_Port_2.Text,
-                IP_Robot_2 = txb_Ip_Robot_2.Text,
-                Port_Port_2 = txb_Port_Robot_2.Text,
-                IDUR2 = txb_Name_UR2.Text,
+                ["Port_QR_2"] = txb_Port_2.Text,
+                ["IP_Robot_2"] = txb_Ip_Robot_2.Text,
+                ["Port_Port_2"] = txb_Port_Robot_2.Text,
+                ["IDUR2"] = txb_Name_UR2.Text,
                 //
-                IP_PLC = txb_IP_PLC.Text,
-                Port_PLC = txb_Port_PLC.Text,
+                ["IP_PLC"] = txb_IP_PLC.Text,
+                ["Port_PLC"] = txb_Port_PLC.Text,
                 //
-                IP_Server = txb_IP_Server.Text,
-                Port_Server = txb_Port_Server.Text,
+                ["IP_Server"] = txb_IP_Server.Text,
+                ["Port_Server"] = txb_Port_Server.Text,
             };
-            string json = System.Text.Json.JsonSerializer.Serialize(data_Setting);
-            File.WriteAllText(Common.PathSetting, json);
+            AppDatabase.SaveSettings(settings);
 
-            // Áp dụng ngay cấu hình mới cho vòng poll PLC trực tiếp.
+            // Áp dụng ngay cấu hình mới cho vòng poll PLC trực tiếp và các luồng khác.
+            Common.Port_QR_1 = txb_Port_1.Text;
+            Common.IP_Robot_1 = txb_Ip_Robot_1.Text;
+            if (int.TryParse(txb_Port_Robot_1.Text, out int robot1Port)) Common.Port_Robot_1 = robot1Port;
+            Common.ID_Robot_1 = txb_Name_UR1.Text;
+            Common.Port_QR_2 = txb_Port_2.Text;
+            Common.IP_Robot_2 = txb_Ip_Robot_2.Text;
+            if (int.TryParse(txb_Port_Robot_2.Text, out int robot2Port)) Common.Port_Robot_2 = robot2Port;
+            Common.ID_Robot_2 = txb_Name_UR2.Text;
             Common.IP_PLC = txb_IP_PLC.Text;
-            if (int.TryParse(txb_Port_PLC.Text, out int plcPort))
-            {
-                Common.Port_PLC = plcPort;
-            }
+            if (int.TryParse(txb_Port_PLC.Text, out int plcPort)) Common.Port_PLC = plcPort;
+            Common.IP_Server = txb_IP_Server.Text;
+            if (int.TryParse(txb_Port_Server.Text, out int serverPort)) Common.Port_Server = serverPort;
 
             MessageBox.Show("Đã Lưu Hoàn Thành");
         }

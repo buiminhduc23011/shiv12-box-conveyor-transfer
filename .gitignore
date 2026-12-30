@@ -19,6 +19,11 @@
 packages/
 *.nupkg
 
+# ===== SQLite local database (stored in %LOCALAPPDATA% normally) =====
+*.db
+*.db-wal
+*.db-shm
+
 # ===== Node.js =====
 node_modules/
 
