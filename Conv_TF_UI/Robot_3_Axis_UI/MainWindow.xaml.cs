@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Diagnostics;
+using System.Text;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media;
@@ -48,23 +50,20 @@ namespace Conv_TF_UI
         private volatile bool stopThread = false;
         //
         UR Ur1 = new UR();
-        public static bool Ur1_Connected;
-        private static IModbusMaster Client_1;
-        private int Mode_Run_1_Temp;
-        private int Ur1_Control_Temp;
+        public static volatile bool Ur1_Connected;
+        private int Mode_Run_1_Temp = 2011;
+        private int Ur1_Control_Temp = 2011;
         //
         UR Ur2 = new UR();
-        public static bool Ur2_Connected;
-        private static IModbusMaster Client_2;
+        public static volatile bool Ur2_Connected;
         // Serial
         private SerialPort _serialPort1;
         private SerialPort _serialPort2;
-        public static bool isSerialPort1Initialized = false;
-        public static bool isSerialPort2Initialized = false;
+        public static volatile bool isSerialPort1Initialized = false;
+        public static volatile bool isSerialPort2Initialized = false;
         //Socket
-        public static bool ConnectSocket = false;
-        private bool IsSendmac = false;
-        SocketIO socket;
+        public static volatile bool ConnectSocket = false;
+        private volatile bool IsSendmac = false;
         //
         PLC plc = new PLC();
         //
@@ -75,12 +74,12 @@ namespace Conv_TF_UI
         {
             InitializeComponent();
             this.Loaded += new RoutedEventHandler(Window_Loaded);
-            Ur_1_Thread = new Thread(new ThreadStart(Ur_1));
-            Ur_2_Thread = new Thread(new ThreadStart(Ur_2));
-            Qr_1_Thread = new Thread(new ThreadStart(Qr_1));
-            Qr_2_Thread = new Thread(new ThreadStart(Qr_2));
-            Socket_Thread = new Thread(new ThreadStart(Socket_));
-            UpdateScreen_Thread = new Thread(new ThreadStart(UpdateScreen));
+            Ur_1_Thread = new Thread(new ThreadStart(Ur_1)) { IsBackground = true };
+            Ur_2_Thread = new Thread(new ThreadStart(Ur_2)) { IsBackground = true };
+            Qr_1_Thread = new Thread(new ThreadStart(Qr_1)) { IsBackground = true };
+            Qr_2_Thread = new Thread(new ThreadStart(Qr_2)) { IsBackground = true };
+            Socket_Thread = new Thread(new ThreadStart(Socket_)) { IsBackground = true };
+            UpdateScreen_Thread = new Thread(new ThreadStart(UpdateScreen)) { IsBackground = true };
         }
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
@@ -100,17 +99,9 @@ namespace Conv_TF_UI
         }
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
+            stopThread = true;
             plc.Stop();
             Pannel_Monitor.Children.Clear();
-            if (_serialPort1 != null && _serialPort1.IsOpen)
-            {
-                _serialPort1.Close();
-            }
-            if (_serialPort2 != null && _serialPort2.IsOpen)
-            {
-                _serialPort2.Close();
-            }
-            stopThread = true;
             //
             List<Thread> threadsToClose = new List<Thread>
             {
@@ -136,179 +127,374 @@ namespace Conv_TF_UI
                 }
             }
 
+            if (_serialPort1 != null && _serialPort1.IsOpen)
+            {
+                _serialPort1.Close();
+            }
+            if (_serialPort2 != null && _serialPort2.IsOpen)
+            {
+                _serialPort2.Close();
+            }
+        }
+
+        private static TcpClient CreateUrTcpClient()
+        {
+            return new TcpClient
+            {
+                ReceiveTimeout = 1000,
+                SendTimeout = 1000
+            };
+        }
+
+        private static void CloseUrConnection(ref TcpClient tcpClient, ref IModbusMaster client)
+        {
+            try
+            {
+                (client as IDisposable)?.Dispose();
+            }
+            catch
+            {
+                // Bỏ qua lỗi giải phóng kết nối cũ.
+            }
+
+            try
+            {
+                tcpClient?.Close();
+            }
+            catch
+            {
+                // Bỏ qua lỗi đóng socket cũ.
+            }
+
+            client = null;
+            tcpClient = null;
         }
 
         private void Ur_1()
         {
+            TcpClient tcpClient = null;
+            IModbusMaster client = null;
+            string connectedEndpoint = null;
+
             while (!stopThread)
             {
                 try
                 {
-                    using (TcpClient tcpClient = new TcpClient())
+                    string endpoint = Common.IP_Robot_1 + ":" + Common.Port_Robot_1;
+                    if (client == null || tcpClient == null || !tcpClient.Connected || connectedEndpoint != endpoint)
                     {
-                        Ur1_Connected = Ur1.isConnect;
-                        Ur1.Connect_Ur(Common.IP_Robot_1, Common.Port_Robot_1, tcpClient, out Client_1);
-                        Data.Ur1 = Ur1.Data(Ur1.isConnect, Client_1, 200, 4, ushort.Parse(IPLC.Codition_RB1.ToString()));
-                        if (Data.Ur1.Mode_Product != Mode_Run_1_Temp && PLC.Isconnect == true && Ur1.isConnect == true)
+                        CloseUrConnection(ref tcpClient, ref client);
+                        Ur1_Connected = false;
+                        connectedEndpoint = endpoint;
+                        tcpClient = CreateUrTcpClient();
+                        Ur1.Connect_Ur(Common.IP_Robot_1, Common.Port_Robot_1, tcpClient, out client);
+                        if (!Ur1.isConnect || client == null)
                         {
-                            if (Data.Ur1.Mode_Product == 2)
-                            {
-                                var data = new Dictionary<string, object>
-                                    {
-                                        { "Mode_Run_1", 1 }
-                                    };
-                                string jsonData = JsonConvert.SerializeObject(data);
-                                plc.Write(jsonData);
-                            }
-                            else
-                            {
-                                var data = new Dictionary<string, object>
-                                    {
-                                        { "Mode_Run_1", 0 }
-                                    };
-                                string jsonData = JsonConvert.SerializeObject(data);
-                                plc.Write(jsonData);
-                            }
-                            Mode_Run_1_Temp = Data.Ur1.Mode_Product;
-                        }
-                        else
-                        {
+                            CloseUrConnection(ref tcpClient, ref client);
+                            Ur1.isConnect = false;
+                            Ur1_Connected = false;
+                            connectedEndpoint = null;
                             Mode_Run_1_Temp = 2011;
+                            Ur1_Control_Temp = 2011;
+                            Thread.Sleep(1000);
+                            continue;
                         }
-                        if (Data.Ur1.Ur_Control != Ur1_Control_Temp && PLC.Isconnect == true && Ur1.isConnect == true)
+                        Ur1_Connected = true;
+                    }
+
+                    // Giữ 1 kết nối Modbus TCP cố định, chỉ connect lại khi lỗi hoặc đổi IP/Port.
+                    Data.Ur1 = Ur1.Data(Ur1.isConnect, client, 200, 4, (ushort)IPLC.Codition_RB1);
+                    // Ghi PLC chỉ khi giá trị robot thực sự đổi (trước đây ghi lặp lại mỗi 200ms do reset Temp).
+                    if (PLC.Isconnect == true && Ur1.isConnect == true)
+                    {
+                        if (Data.Ur1.Mode_Product != Mode_Run_1_Temp)
                         {
                             var data = new Dictionary<string, object>
-                                    {
-                                        { "Ur_Control_1", Data.Ur1.Ur_Control }
-                                    };
+                                {
+                                    { "Mode_Run_1", Data.Ur1.Mode_Product == 2 ? 1 : 0 }
+                                };
+                            string jsonData = JsonConvert.SerializeObject(data);
+                            plc.Write(jsonData);
+                            Mode_Run_1_Temp = Data.Ur1.Mode_Product;
+                        }
+                        if (Data.Ur1.Ur_Control != Ur1_Control_Temp)
+                        {
+                            var data = new Dictionary<string, object>
+                                {
+                                    { "Ur_Control_1", Data.Ur1.Ur_Control }
+                                };
                             string jsonData = JsonConvert.SerializeObject(data);
                             plc.Write(jsonData);
                             Ur1_Control_Temp = Data.Ur1.Ur_Control;
                         }
-                        else
-                        {
-                            Ur1_Control_Temp = 2011;
-                        }
-                        if (IPLC.Ur_Control_1 != 0) Client_1.WriteSingleRegister(1, 200, 0);
                     }
+                    else
+                    {
+                        // Mất kết nối: để lần kết nối lại tự đồng bộ lại giá trị hiện tại.
+                        Mode_Run_1_Temp = 2011;
+                        Ur1_Control_Temp = 2011;
+                    }
+                    if (IPLC.Ur_Control_1 != 0) client.WriteSingleRegister(1, 200, 0);
                     Thread.Sleep(100);
                 }
-                catch
+                catch (Exception ex)
                 {
-
+                    Debug.WriteLine("UR1 error: " + ex.Message);
+                    CloseUrConnection(ref tcpClient, ref client);
+                    Ur1.isConnect = false;
+                    Ur1_Connected = false;
+                    connectedEndpoint = null;
+                    Mode_Run_1_Temp = 2011;
+                    Ur1_Control_Temp = 2011;
+                    Thread.Sleep(1000);
                 }
             }
+
+            CloseUrConnection(ref tcpClient, ref client);
+            Ur1_Connected = false;
         }
+
         private void Ur_2()
         {
+            TcpClient tcpClient = null;
+            IModbusMaster client = null;
+            string connectedEndpoint = null;
+
             while (!stopThread)
             {
                 try
                 {
-                    using (TcpClient tcpClient = new TcpClient())
+                    string endpoint = Common.IP_Robot_2 + ":" + Common.Port_Robot_2;
+                    if (client == null || tcpClient == null || !tcpClient.Connected || connectedEndpoint != endpoint)
                     {
-                        Ur2_Connected = Ur2.isConnect;
-                        Ur2.Connect_Ur(Common.IP_Robot_2, Common.Port_Robot_2, tcpClient, out Client_2);
-                        Data.Ur2 = Ur2.Data(Ur2.isConnect, Client_2, 200, 4, ushort.Parse(IPLC.Codition_RB1.ToString()));
+                        CloseUrConnection(ref tcpClient, ref client);
+                        Ur2_Connected = false;
+                        connectedEndpoint = endpoint;
+                        tcpClient = CreateUrTcpClient();
+                        Ur2.Connect_Ur(Common.IP_Robot_2, Common.Port_Robot_2, tcpClient, out client);
+                        if (!Ur2.isConnect || client == null)
+                        {
+                            CloseUrConnection(ref tcpClient, ref client);
+                            Ur2.isConnect = false;
+                            Ur2_Connected = false;
+                            connectedEndpoint = null;
+                            Thread.Sleep(1000);
+                            continue;
+                        }
+                        Ur2_Connected = true;
                     }
+
+                    Data.Ur2 = Ur2.Data(Ur2.isConnect, client, 200, 4, (ushort)IPLC.Codition_RB1);
                     Thread.Sleep(100);
                 }
-                catch
+                catch (Exception ex)
                 {
-
+                    Debug.WriteLine("UR2 error: " + ex.Message);
+                    CloseUrConnection(ref tcpClient, ref client);
+                    Ur2.isConnect = false;
+                    Ur2_Connected = false;
+                    connectedEndpoint = null;
+                    Thread.Sleep(1000);
                 }
             }
+
+            CloseUrConnection(ref tcpClient, ref client);
+            Ur2_Connected = false;
         }
         private void Qr_1()
         {
-            while (!stopThread)
-            {
-                try
-                {
-                    if (!isSerialPort1Initialized)
-                    {
-                        if (_serialPort1 != null && _serialPort1.IsOpen)
-                        {
-                            _serialPort1.Close();
-                        }
-                        try
-                        {
-                            _serialPort1 = new SerialPort(Common.Port_QR_1, 9600, Parity.None, 8, StopBits.One);
-                            _serialPort1.Open();
-                            isSerialPort1Initialized = true;
-                        }
-                        catch
-                        {
-                            isSerialPort1Initialized = false;
-                            Thread.Sleep(1000);
-                        }
-                    }
-                    else
-                    {
-                        if (_serialPort1.BytesToRead > 0)
-                        {
-                            Common.DataQR1 = _serialPort1.ReadExisting().Replace("\r", "").Replace("\n", "");
-                        }
-                    }
-                }
-                catch
-                {
-                    isSerialPort1Initialized = false;
-                }
-                Thread.Sleep(1);
-            }
+            QrLoop(1);
         }
+
         private void Qr_2()
         {
+            QrLoop(2);
+        }
+
+        private void QrLoop(int lineNo)
+        {
+            SerialPort port = lineNo == 1 ? _serialPort1 : _serialPort2;
+            string openPortName = null;
+            var buffer = new StringBuilder();
+
             while (!stopThread)
             {
+                string desiredPort = lineNo == 1 ? Common.Port_QR_1 : Common.Port_QR_2;
                 try
                 {
-                    if (!isSerialPort2Initialized)
+                    if (port == null || !port.IsOpen || openPortName != desiredPort)
                     {
-                        if (_serialPort2 != null && _serialPort2.IsOpen)
+                        CloseQrPort(ref port, lineNo);
+                        buffer.Clear();
+                        openPortName = null;
+                        if (string.IsNullOrWhiteSpace(desiredPort))
                         {
-                            _serialPort2.Close();
+                            Thread.Sleep(500);
+                            continue;
                         }
-                        try
+
+                        port = new SerialPort(desiredPort, 9600, Parity.None, 8, StopBits.One)
                         {
-                            _serialPort2 = new SerialPort(Common.Port_QR_2, 9600, Parity.None, 8, StopBits.One);
-                            _serialPort2.Open();
-                            isSerialPort2Initialized = true;
+                            ReadTimeout = 50,
+                            WriteTimeout = 500
+                        };
+                        port.Open();
+                        openPortName = desiredPort;
+                        SetQrPort(port, lineNo);
+                        SetQrInitialized(lineNo, true);
+                    }
+
+                    try
+                    {
+                        // Đọc blocking có timeout thay vì spin BytesToRead + Sleep(1) 1000 lần/giây.
+                        int value = port.ReadByte();
+                        if (value == '\r' || value == '\n')
+                        {
+                            FlushQrBuffer(lineNo, buffer);
                         }
-                        catch
+                        else
                         {
-                            isSerialPort2Initialized = false;
-                            Thread.Sleep(1000);
+                            buffer.Append((char)value);
                         }
                     }
-                    else
+                    catch (TimeoutException)
                     {
-                        if (_serialPort2.BytesToRead > 0)
-                        {
-                            Common.DataQR2 = _serialPort2.ReadExisting().Replace("\r", "").Replace("\n", "");
-                        }
+                        // Scanner không gửi newline: sau 50ms không có byte mới thì chốt frame.
+                        FlushQrBuffer(lineNo, buffer);
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
-                    isSerialPort2Initialized = false;
+                    if (!stopThread)
+                    {
+                        Debug.WriteLine($"QR{lineNo} error: {ex.Message}");
+                    }
+                    CloseQrPort(ref port, lineNo);
+                    openPortName = null;
+                    buffer.Clear();
+                    if (!stopThread)
+                    {
+                        Thread.Sleep(1000);
+                    }
                 }
-                Thread.Sleep(1);
+            }
+
+            CloseQrPort(ref port, lineNo);
+        }
+
+        private static void FlushQrBuffer(int lineNo, StringBuilder buffer)
+        {
+            if (buffer.Length == 0)
+            {
+                return;
+            }
+
+            string code = buffer.ToString();
+            buffer.Clear();
+            if (lineNo == 1)
+            {
+                Common.DataQR1 = code;
+            }
+            else
+            {
+                Common.DataQR2 = code;
             }
         }
+
+        private void SetQrPort(SerialPort port, int lineNo)
+        {
+            if (lineNo == 1)
+            {
+                _serialPort1 = port;
+            }
+            else
+            {
+                _serialPort2 = port;
+            }
+        }
+
+        private static void SetQrInitialized(int lineNo, bool value)
+        {
+            if (lineNo == 1)
+            {
+                isSerialPort1Initialized = value;
+            }
+            else
+            {
+                isSerialPort2Initialized = value;
+            }
+        }
+
+        private void CloseQrPort(ref SerialPort port, int lineNo)
+        {
+            SerialPort closing = port ?? (lineNo == 1 ? _serialPort1 : _serialPort2);
+            port = null;
+            SetQrPort(null, lineNo);
+            SetQrInitialized(lineNo, false);
+            if (closing == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (closing.IsOpen)
+                {
+                    closing.Close();
+                }
+            }
+            catch
+            {
+                // Bỏ qua lỗi đóng cổng COM.
+            }
+
+            try
+            {
+                closing.Dispose();
+            }
+            catch
+            {
+                // Bỏ qua lỗi dispose cổng COM.
+            }
+        }
+        private static void DisposeSocket(ref SocketIO socket)
+        {
+            if (socket == null)
+            {
+                return;
+            }
+
+            try
+            {
+                socket.Dispose();
+            }
+            catch
+            {
+                // Bỏ qua lỗi giải phóng socket cũ.
+            }
+
+            socket = null;
+        }
+
         private async void Socket_()
         {
+            SocketIO socket = null;
+            string socketEndpoint = null;
+
             while (!stopThread)
             {
                 try
                 {
                     if (IPLC.X[21] == false) flag_Send_QR1 = false;
                     if (IPLC.X[39] == false) flag_Send_QR2 = false;
-                    if (!ConnectSocket)
+
+                    string host_socket = "http://" + Common.IP_Server + ":" + Common.Port_Server;
+
+                    if (!ConnectSocket || socket == null)
                     {
-                        string host_socket;
-                        host_socket = "http://" + Common.IP_Server + ":" + Common.Port_Server;
+                        // Chỉ tạo mới + connect lại khi đang mất kết nối; giải phóng socket cũ trước khi tạo mới.
+                        DisposeSocket(ref socket);
+                        socketEndpoint = host_socket;
                         socket = new SocketIO(host_socket);
                         // Đăng ký một lần khi tạo socket, không cộng dồn handler mỗi vòng lặp.
                         socket.OnConnected += (eventSender, eventArgs) =>
@@ -322,6 +508,14 @@ namespace Conv_TF_UI
                         };
                         await socket.ConnectAsync();
                         ConnectSocket = true;
+                    }
+                    else if (socketEndpoint != host_socket)
+                    {
+                        // Đổi địa chỉ server trong Setting: đóng kết nối cũ, vòng sau kết nối lại.
+                        DisposeSocket(ref socket);
+                        socketEndpoint = null;
+                        ConnectSocket = false;
+                        IsSendmac = false;
                     }
                     else
                     {
@@ -360,13 +554,23 @@ namespace Conv_TF_UI
                             flag_Send_QR2 = true;
                         }
                     }
+
+                    Thread.Sleep(200);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    Debug.WriteLine("Socket error: " + ex.Message);
+                    DisposeSocket(ref socket);
+                    socketEndpoint = null;
+                    ConnectSocket = false;
+                    IsSendmac = false;
+                    Thread.Sleep(1000);
                 }
-                Thread.Sleep(200);
             }
 
+            DisposeSocket(ref socket);
+            ConnectSocket = false;
+            IsSendmac = false;
         }
 
         private void UpdateScreen()

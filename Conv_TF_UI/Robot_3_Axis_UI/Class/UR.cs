@@ -3,12 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Sockets;
-using System.Security.Policy;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Threading;
 
 namespace Conv_TF_UI.Class
 {
@@ -29,54 +25,58 @@ namespace Conv_TF_UI.Class
     public class UR
     {
         public bool isConnect {  get; set; }
+
+        /// <summary>
+        /// Kết nối Modbus TCP tới robot với timeout ngắn, không treo thread khi IP không tới được.
+        /// Caller giữ TcpClient/IModbusMaster và chỉ gọi lại hàm này khi mất kết nối.
+        /// </summary>
         public void Connect_Ur(string IP, int Port, TcpClient tcpClient, out IModbusMaster Client)
         {
             Client = null;
-            int maxAttempts = 3;
-            int attempts = 0;
-
-            while (attempts < maxAttempts)
-            {
-                try
-                {
-                    tcpClient.Connect(IP, Port);
-                    if (tcpClient.Connected)
-                    {
-                        Client = ModbusIpMaster.CreateIp(tcpClient);
-                        isConnect = true;
-                        return; // Successful connection, exit the method
-                    }
-                }
-                catch (SocketException )
-                {
-                }
-                catch (Exception)
-                {
-                }
-
-                attempts++;
-                Thread.Sleep(100); // Wait before retrying
-            }
             isConnect = false;
+
+            if (string.IsNullOrWhiteSpace(IP) || Port < 1 || Port > 65535)
+            {
+                return;
+            }
+
+            try
+            {
+                using (var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(2000)))
+                {
+                    tcpClient.ConnectAsync(IP, Port, cts.Token).GetAwaiter().GetResult();
+                }
+
+                if (tcpClient.Connected)
+                {
+                    NetworkStream stream = tcpClient.GetStream();
+                    stream.ReadTimeout = 1000;
+                    stream.WriteTimeout = 1000;
+                    Client = ModbusIpMaster.CreateIp(tcpClient);
+                    isConnect = true;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                isConnect = false;
+            }
+            catch (Exception)
+            {
+                isConnect = false;
+            }
         }
+
         public DataUr Data(bool IsConnect, IModbusMaster Client, ushort startAddress, ushort numRegisters, ushort Codition)
         {
             DataUr dataUr = new DataUr();
-            if (IsConnect)
+            if (IsConnect && Client != null)
             {
-                try
-                {
-                    ushort[] data = Client.ReadHoldingRegisters(1, startAddress, numRegisters);
-                    dataUr.Ur_Control = data[0];
-                    dataUr.Coditon_Ur = data[3];
-                    dataUr.Mode_Product = data[2];
-                    Client.WriteSingleRegister(1, 203, Codition);// Sẵn sàng cho robot hoạt động
-                    
-                }
-                catch
-                {
-
-                }
+                // Lỗi đọc/ghi sẽ ném ra cho thread gọi biết để đóng và kết nối lại, thay vì swallow mãi.
+                ushort[] data = Client.ReadHoldingRegisters(1, startAddress, numRegisters);
+                dataUr.Ur_Control = data[0];
+                dataUr.Coditon_Ur = data[3];
+                dataUr.Mode_Product = data[2];
+                Client.WriteSingleRegister(1, 203, Codition);
             }
             return dataUr;
         }
