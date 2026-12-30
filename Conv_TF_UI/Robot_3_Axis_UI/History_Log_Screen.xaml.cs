@@ -1,20 +1,10 @@
 ﻿using Conv_TF_UI.Class;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
-using System.Windows.Threading;
 
 namespace Conv_TF_UI
 {
@@ -29,40 +19,63 @@ namespace Conv_TF_UI
     }
     public partial class History_Log_Screen : UserControl
     {
-        private DispatcherTimer timer;
+        private int _loadVersion;
+        private bool _subscribed;
+
         public History_Log_Screen()
         {
             InitializeComponent();
             Loaded += loaded;
             Unloaded += unloaded;
         }
+
         private void unloaded(object sender, RoutedEventArgs e)
         {
-            timer.Stop();
+            if (_subscribed)
+            {
+                AppDatabase.ErrorHistoryChanged -= OnErrorHistoryChanged;
+                _subscribed = false;
+            }
+
+            // Vô hiệu hóa kết quả của lượt đọc đang chạy (nếu có).
+            Interlocked.Increment(ref _loadVersion);
         }
 
         private void loaded(object sender, RoutedEventArgs e)
         {
-            timer = new DispatcherTimer();
-            timer.Interval = TimeSpan.FromMilliseconds(500);
-            timer.Tick += Timer_Tick;
-            timer.Start();
-            LoadItems();
-        }
-        private void Timer_Tick(object sender, EventArgs e)
-        {
-            if (IPLC.List_Error > 0)
+            if (!_subscribed)
             {
-                LoadItems();
+                AppDatabase.ErrorHistoryChanged += OnErrorHistoryChanged;
+                _subscribed = true;
             }
 
+            _ = LoadItemsAsync();
         }
-        private void LoadItems()
+
+        private void OnErrorHistoryChanged()
         {
+            // Sự kiện có thể phát từ thread nền (vòng ghi log lỗi), chuyển về UI thread.
+            if (Dispatcher.HasShutdownStarted)
+            {
+                return;
+            }
+
+            Dispatcher.BeginInvoke(new Action(() => _ = LoadItemsAsync()));
+        }
+
+        private async Task LoadItemsAsync()
+        {
+            int version = Interlocked.Increment(ref _loadVersion);
             try
             {
-                List<ErrorHistoryRecord> history = AppDatabase.GetErrorHistory(1000);
-                var items = new List<Items_Error>();
+                List<ErrorHistoryRecord> history = await Task.Run(() => AppDatabase.GetErrorHistory(1000))
+                    .ConfigureAwait(true);
+                if (version != Volatile.Read(ref _loadVersion))
+                {
+                    return;
+                }
+
+                var items = new List<Items_Error>(history.Count);
                 int index = 1;
                 foreach (ErrorHistoryRecord record in history)
                 {

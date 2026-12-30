@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -34,6 +35,11 @@ namespace Conv_TF_UI
         private DispatcherTimer timer;
         PLC plc = new PLC();
 
+        private int _boxLogVersion1;
+        private int _boxLogVersion2;
+        private string _lastStatusText;
+        private Brush _lastStatusBrush;
+
         public Auto_Screen()
         {
             InitializeComponent();
@@ -52,19 +58,28 @@ namespace Conv_TF_UI
             timer.Interval = TimeSpan.FromMilliseconds(200);
             timer.Tick += Timer_Tick;
             timer.Start();
+
+            string today = DateTime.Now.ToString("dd/MM/yyyy");
+            _ = LoadBoxLogsAsync(1, today);
+            _ = LoadBoxLogsAsync(2, today);
         }
 
+        // DispatcherTimer đã chạy trên UI thread: không Dispatcher.Invoke và không Thread.Sleep ở đây.
         private void Timer_Tick(object sender, EventArgs e)
         {
+            if (!IsLoaded || !IsVisible)
+            {
+                return;
+            }
+
             try
             {
-                Dispatcher.Invoke(() =>
-                {
-                    Update_Error();
-                    txb_Qr1.Text = Common.DataQR1_;
-                    txb_Qr2.Text = Common.DataQR2_;
-                });
-                Thread.Sleep(200);
+                Update_Error();
+
+                string qr1 = Common.DataQR1_ ?? string.Empty;
+                string qr2 = Common.DataQR2_ ?? string.Empty;
+                if (txb_Qr1.Text != qr1) txb_Qr1.Text = qr1;
+                if (txb_Qr2.Text != qr2) txb_Qr2.Text = qr2;
             }
             catch
             {
@@ -77,22 +92,34 @@ namespace Conv_TF_UI
             string formattedDate = dateTime.ToString("dd/MM/yyyy HH:mm:ss");
             if (!PLC.Isconnect)
             {
-                lb_Error_Status.Content = "Mất Kết Nối PLC" + "  " + formattedDate;
-                lb_Error_Status.Foreground = Brushes.Red;
+                SetErrorStatus("Mất Kết Nối PLC" + "  " + formattedDate, Brushes.Red);
             }
             else if (IPLC.List_Error > 0)
             {
                 string content = AppDatabase.GetErrorContent(IPLC.List_Error).Replace("\r", "").Replace("\n", "");
-                lb_Error_Status.Content = content + "  " + formattedDate;
-                lb_Error_Status.Foreground = Brushes.Red;
+                SetErrorStatus(content + "  " + formattedDate, Brushes.Red);
             }
             else
             {
-                lb_Error_Status.Content = "Hệ Thống Không Lỗi";
-                lb_Error_Status.Foreground = Brushes.Green;
+                SetErrorStatus("Hệ Thống Không Lỗi", Brushes.Green);
             }
             update.bt_Blue(bt_Origin_Cum1, IPLC.S_Home_1, false);
             update.bt_Blue(bt_Origin_Cum2, IPLC.S_Home_2, false);
+        }
+
+        private void SetErrorStatus(string text, Brush brush)
+        {
+            if (_lastStatusText != text)
+            {
+                _lastStatusText = text;
+                lb_Error_Status.Content = text;
+            }
+
+            if (!ReferenceEquals(_lastStatusBrush, brush))
+            {
+                _lastStatusBrush = brush;
+                lb_Error_Status.Foreground = brush;
+            }
         }
 
         private void bt_Origin_Cum1_Click(object sender, RoutedEventArgs e)
@@ -127,23 +154,59 @@ namespace Conv_TF_UI
 
         private void RecordBoxScan(int lineNo, string boxId)
         {
+            _ = RecordBoxScanAsync(lineNo, boxId);
+        }
+
+        private async Task RecordBoxScanAsync(int lineNo, string boxId)
+        {
             try
             {
                 DateTime dateTime = DateTime.Now;
                 string time = dateTime.ToString("hh:mm:ss");
                 string date = dateTime.ToString("dd/MM/yyyy");
-                AppDatabase.AddBoxLog(lineNo, boxId, time, date);
-                RefreshBoxLogs(lineNo, date);
+                int version = NextVersion(lineNo);
+
+                // Ghi SQLite và đọc lại danh sách ở background để không block UI khi quét thùng.
+                List<BoxLogRecord> logs = await Task.Run(() =>
+                {
+                    AppDatabase.AddBoxLog(lineNo, boxId, time, date);
+                    return AppDatabase.GetBoxLogsByDate(lineNo, date);
+                }).ConfigureAwait(true);
+
+                if (version != CurrentVersion(lineNo))
+                {
+                    return; // Đã có lượt quét mới hơn, bỏ kết quả cũ.
+                }
+
+                ApplyBoxLogs(lineNo, logs);
             }
             catch
             {
             }
         }
 
-        private void RefreshBoxLogs(int lineNo, string date)
+        private async Task LoadBoxLogsAsync(int lineNo, string date)
         {
-            List<BoxLogRecord> logs = AppDatabase.GetBoxLogsByDate(lineNo, date);
-            var items = new List<Box>();
+            try
+            {
+                int version = NextVersion(lineNo);
+                List<BoxLogRecord> logs = await Task.Run(() => AppDatabase.GetBoxLogsByDate(lineNo, date))
+                    .ConfigureAwait(true);
+                if (version != CurrentVersion(lineNo))
+                {
+                    return;
+                }
+
+                ApplyBoxLogs(lineNo, logs);
+            }
+            catch
+            {
+            }
+        }
+
+        private void ApplyBoxLogs(int lineNo, List<BoxLogRecord> logs)
+        {
+            var items = new List<Box>(logs.Count);
             int index = 1;
             foreach (BoxLogRecord log in logs)
             {
@@ -165,6 +228,20 @@ namespace Conv_TF_UI
             {
                 List_Box_C2.ItemsSource = items;
             }
+        }
+
+        private int NextVersion(int lineNo)
+        {
+            return lineNo == 1
+                ? Interlocked.Increment(ref _boxLogVersion1)
+                : Interlocked.Increment(ref _boxLogVersion2);
+        }
+
+        private int CurrentVersion(int lineNo)
+        {
+            return lineNo == 1
+                ? Volatile.Read(ref _boxLogVersion1)
+                : Volatile.Read(ref _boxLogVersion2);
         }
     }
 }

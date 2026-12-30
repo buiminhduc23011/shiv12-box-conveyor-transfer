@@ -46,12 +46,14 @@ namespace Conv_TF_UI
 
         private void Timer_Tick(object sender, EventArgs e)
         {
+            if (!IsLoaded || !IsVisible)
+            {
+                return;
+            }
+
             try
             {
-                Dispatcher.Invoke(() =>
-                {
-                    Update_Screen();
-                });
+                Update_Screen();
             }
             catch
             {

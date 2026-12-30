@@ -20,9 +20,24 @@ namespace Conv_TF_UI
     /// </summary>
     public partial class Manual_Screen : UserControl
     {
-        M_Cum1 M1 = new M_Cum1();
-        M_Cum2 M2 = new M_Cum2();
-        M_Cum3 M3 = new M_Cum3();
+        private M_Cum1 M1;
+        private M_Cum2 M2;
+        private M_Cum3 M3;
+
+        private M_Cum1 GetCum1() => M1 ??= new M_Cum1();
+        private M_Cum2 GetCum2() => M2 ??= new M_Cum2();
+        private M_Cum3 GetCum3() => M3 ??= new M_Cum3();
+
+        private static readonly Brush TabActiveBrush = CreateTabBrush(100, 149, 237);
+        private static readonly Brush TabInactiveBrush = CreateTabBrush(255, 255, 255);
+
+        private static Brush CreateTabBrush(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+
         public Manual_Screen()
         {
             InitializeComponent();
@@ -31,42 +46,35 @@ namespace Conv_TF_UI
         }
         private void Manual_Screen_Loaded(object sender, RoutedEventArgs e)
         {
-            bt_Cum1.Background = new SolidColorBrush(Color.FromRgb(100, 149, 237));
-            bt_Cum2.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_CumHoanThanh.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-
-            Manual_Monitor.Children.Add(M1);
+            SelectTab(bt_Cum1, GetCum1());
         }
         private void Manual_Screen_Unloaded(object sender, RoutedEventArgs e)
         {
             Manual_Monitor.Children.Clear();
         }
 
+        private void SelectTab(Button activeButton, UserControl screen)
+        {
+            bt_Cum1.Background = ReferenceEquals(activeButton, bt_Cum1) ? TabActiveBrush : TabInactiveBrush;
+            bt_Cum2.Background = ReferenceEquals(activeButton, bt_Cum2) ? TabActiveBrush : TabInactiveBrush;
+            bt_CumHoanThanh.Background = ReferenceEquals(activeButton, bt_CumHoanThanh) ? TabActiveBrush : TabInactiveBrush;
+            Manual_Monitor.Children.Clear();
+            Manual_Monitor.Children.Add(screen);
+        }
+
         private void bt_Cum1_Click(object sender, RoutedEventArgs e)
         {
-            bt_Cum1.Background = new SolidColorBrush(Color.FromRgb(100, 149, 237));
-            bt_Cum2.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_CumHoanThanh.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            Manual_Monitor.Children.Clear();
-            Manual_Monitor.Children.Add(M1);
+            SelectTab(bt_Cum1, GetCum1());
         }
 
         private void bt_Cum2_Click(object sender, RoutedEventArgs e)
         {
-            bt_Cum2.Background = new SolidColorBrush(Color.FromRgb(100, 149, 237));
-            bt_Cum1.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_CumHoanThanh.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            Manual_Monitor.Children.Clear();
-            Manual_Monitor.Children.Add(M2);
+            SelectTab(bt_Cum2, GetCum2());
         }
 
         private void bt_CumHoanThanh_Click(object sender, RoutedEventArgs e)
         {
-            bt_CumHoanThanh.Background = new SolidColorBrush(Color.FromRgb(100, 149, 237));
-            bt_Cum2.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_Cum1.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            Manual_Monitor.Children.Clear();
-            Manual_Monitor.Children.Add(M3);
+            SelectTab(bt_CumHoanThanh, GetCum3());
         }
     }
 }

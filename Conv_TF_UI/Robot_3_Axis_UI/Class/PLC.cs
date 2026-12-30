@@ -112,6 +112,8 @@ namespace Conv_TF_UI
         private static readonly Dictionary<string, WriteTarget> WriteTargets = BuildWriteTargets();
 
         private readonly object _clientLock = new object();
+        // DBI client dùng chung 1 kết nối TCP: tuần tự hóa đọc/ghi để không chồng request lên nhau.
+        private readonly SemaphoreSlim _ioGate = new SemaphoreSlim(1, 1);
         private CancellationTokenSource _cts;
         private Task _loopTask;
         private MitsubishiClient _client;
@@ -162,7 +164,28 @@ namespace Conv_TF_UI
                 // Bỏ qua lỗi khi đóng app.
             }
 
-            DisposeClient(client);
+            bool gateTaken = false;
+            try
+            {
+                gateTaken = _ioGate.Wait(TimeSpan.FromSeconds(2));
+            }
+            catch
+            {
+                // Bỏ qua.
+            }
+
+            try
+            {
+                DisposeClient(client);
+            }
+            finally
+            {
+                if (gateTaken)
+                {
+                    _ioGate.Release();
+                }
+            }
+
             cts?.Dispose();
             Isconnect = false;
         }
@@ -183,41 +206,65 @@ namespace Conv_TF_UI
                 }
 
                 var payload = JObject.Parse(jsonData);
-                foreach (var property in payload.Properties())
+                await _ioGate.WaitAsync().ConfigureAwait(false);
+                try
                 {
-                    if (!WriteTargets.TryGetValue(property.Name, out var target))
+                    foreach (var property in payload.Properties())
                     {
-                        Debug.WriteLine("PLC write: không hỗ trợ tag " + property.Name);
-                        continue;
-                    }
+                        if (!WriteTargets.TryGetValue(property.Name, out var target))
+                        {
+                            Debug.WriteLine("PLC write: không hỗ trợ tag " + property.Name);
+                            continue;
+                        }
 
-                    MitsubishiClient client = GetConnectedClient();
-                    if (client == null)
-                    {
-                        Debug.WriteLine("PLC write: chưa kết nối PLC, bỏ qua " + property.Name);
-                        continue;
-                    }
+                        MitsubishiClient client = GetConnectedClient();
+                        if (client == null)
+                        {
+                            Debug.WriteLine("PLC write: chưa kết nối PLC, bỏ qua " + property.Name);
+                            continue;
+                        }
 
-                    var tag = new PlcTagRequest(property.Name, target.Address, target.DataType);
-                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                    PlcWriteResult result;
+                        var tag = new PlcTagRequest(property.Name, target.Address, target.DataType);
+                        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                        PlcWriteResult result;
+                        bool boolValue = false;
+                        ushort wordValue = 0;
 
-                    if (target.DataType == PlcDataType.Bool)
-                    {
-                        result = await client.WriteAsync(tag, ToBool(property.Value), timeout.Token)
-                            .ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        result = await client.WriteAsync(tag, ToUInt16(property.Value), timeout.Token)
-                            .ConfigureAwait(false);
-                    }
+                        if (target.DataType == PlcDataType.Bool)
+                        {
+                            boolValue = ToBool(property.Value);
+                            result = await client.WriteAsync(tag, boolValue, timeout.Token)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            wordValue = ToUInt16(property.Value);
+                            result = await client.WriteAsync(tag, wordValue, timeout.Token)
+                                .ConfigureAwait(false);
+                        }
 
-                    if (!result.IsSuccess)
-                    {
-                        Debug.WriteLine(
-                            $"PLC write lỗi tag {property.Name}: {result.Outcome} {result.Error?.Kind} {result.Error?.Message}");
+                        if (result.IsSuccess)
+                        {
+                            // Cập nhật cờ IPLC ngay để UI phản hồi không phải chờ vòng poll kế tiếp.
+                            if (target.DataType == PlcDataType.Bool)
+                            {
+                                target.ApplyBool(boolValue);
+                            }
+                            else
+                            {
+                                target.ApplyWord(wordValue);
+                            }
+                        }
+                        else
+                        {
+                            Debug.WriteLine(
+                                $"PLC write lỗi tag {property.Name}: {result.Outcome} {result.Error?.Kind} {result.Error?.Message}");
+                        }
                     }
+                }
+                finally
+                {
+                    _ioGate.Release();
                 }
             }
             catch (Exception ex)
@@ -242,13 +289,23 @@ namespace Conv_TF_UI
                     string endpoint = host + ":" + port;
                     Ip_Port_Host = endpoint;
 
-                    MitsubishiClient client = await GetOrCreateClientAsync(host, port, endpoint).ConfigureAwait(false);
-                    if (client.State == PlcConnectionState.Disconnected)
+                    BatchReadResult batch;
+                    await _ioGate.WaitAsync(ct).ConfigureAwait(false);
+                    try
                     {
-                        await client.ConnectAsync(ct).ConfigureAwait(false);
+                        MitsubishiClient client = await GetOrCreateClientAsync(host, port, endpoint).ConfigureAwait(false);
+                        if (client.State == PlcConnectionState.Disconnected)
+                        {
+                            await client.ConnectAsync(ct).ConfigureAwait(false);
+                        }
+
+                        batch = await client.ReadManyAsync(PollTags, ct).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        _ioGate.Release();
                     }
 
-                    BatchReadResult batch = await client.ReadManyAsync(PollTags, ct).ConfigureAwait(false);
                     if (batch.IsGood)
                     {
                         Apply(batch);
@@ -268,7 +325,15 @@ namespace Conv_TF_UI
                 {
                     Isconnect = false;
                     Debug.WriteLine("PLC poll error: " + ex.Message);
-                    await ResetClientAsync().ConfigureAwait(false);
+                    await _ioGate.WaitAsync().ConfigureAwait(false);
+                    try
+                    {
+                        await ResetClientAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        _ioGate.Release();
+                    }
                     try
                     {
                         await Task.Delay(ReconnectDelayMs, ct).ConfigureAwait(false);
@@ -502,22 +567,40 @@ namespace Conv_TF_UI
 
         private static Dictionary<string, WriteTarget> BuildWriteTargets()
         {
-            var targets = new Dictionary<string, WriteTarget>(StringComparer.Ordinal)
+            Action<bool>[] mSetters =
             {
-                { "Reset_Error", new WriteTarget("M651", PlcDataType.Bool) },
-                { "Mode_Run_1", new WriteTarget("D39", PlcDataType.UInt16) },
-                { "Mode_Run_2", new WriteTarget("D40", PlcDataType.UInt16) },
-                { "R_Home_1", new WriteTarget("D42", PlcDataType.UInt16) },
-                { "R_Home_2", new WriteTarget("D44", PlcDataType.UInt16) },
-                { "OFF_Buzzer", new WriteTarget("M652", PlcDataType.Bool) },
-                { "Ur_Control_1", new WriteTarget("D70", PlcDataType.UInt16) },
-                { "Codition_RB1", new WriteTarget("D71", PlcDataType.UInt16) },
-                { "List_Error", new WriteTarget("D100", PlcDataType.UInt16) },
+                v => IPLC.M600 = v, v => IPLC.M601 = v, v => IPLC.M602 = v, v => IPLC.M603 = v,
+                v => IPLC.M604 = v, v => IPLC.M605 = v, v => IPLC.M606 = v, v => IPLC.M607 = v,
+                v => IPLC.M608 = v, v => IPLC.M609 = v, v => IPLC.M610 = v, v => IPLC.M611 = v,
+                v => IPLC.M612 = v, v => IPLC.M613 = v, v => IPLC.M614 = v, v => IPLC.M615 = v,
+                v => IPLC.M616 = v, v => IPLC.M617 = v, v => IPLC.M618 = v, v => IPLC.M619 = v,
+                v => IPLC.M620 = v, v => IPLC.M621 = v, v => IPLC.M622 = v, v => IPLC.M623 = v,
+                v => IPLC.M624 = v, v => IPLC.M625 = v, v => IPLC.M626 = v, v => IPLC.M627 = v,
+                v => IPLC.M628 = v, v => IPLC.M629 = v, v => IPLC.M630 = v, v => IPLC.M631 = v,
+                v => IPLC.M632 = v, v => IPLC.M633 = v, v => IPLC.M634 = v, v => IPLC.M635 = v,
+                v => IPLC.M636 = v, v => IPLC.M637 = v, v => IPLC.M638 = v, v => IPLC.M639 = v,
+                v => IPLC.M640 = v, v => IPLC.M641 = v, v => IPLC.M642 = v, v => IPLC.M643 = v,
+                v => IPLC.M644 = v, v => IPLC.M645 = v, v => IPLC.M646 = v, v => IPLC.M647 = v,
+                v => IPLC.M648 = v, v => IPLC.M649 = v, v => IPLC.M650 = v
             };
 
-            for (int address = 600; address <= 650; address++)
+            var targets = new Dictionary<string, WriteTarget>(StringComparer.Ordinal)
             {
-                targets["M" + address] = new WriteTarget("M" + address, PlcDataType.Bool);
+                { "Reset_Error", new WriteTarget("M651", PlcDataType.Bool, v => IPLC.Reset_Error = v) },
+                { "Mode_Run_1", new WriteTarget("D39", PlcDataType.UInt16, applyWord: v => IPLC.Mode_Run_1 = v) },
+                { "Mode_Run_2", new WriteTarget("D40", PlcDataType.UInt16, applyWord: v => IPLC.Mode_Run_2 = v) },
+                { "R_Home_1", new WriteTarget("D42", PlcDataType.UInt16, applyWord: v => IPLC.R_Home_1 = v != 0) },
+                { "R_Home_2", new WriteTarget("D44", PlcDataType.UInt16, applyWord: v => IPLC.R_Home_2 = v != 0) },
+                { "OFF_Buzzer", new WriteTarget("M652", PlcDataType.Bool, v => IPLC.OFF_Buzzer = v) },
+                { "Ur_Control_1", new WriteTarget("D70", PlcDataType.UInt16, applyWord: v => IPLC.Ur_Control_1 = v) },
+                { "Codition_RB1", new WriteTarget("D71", PlcDataType.UInt16, applyWord: v => IPLC.Codition_RB1 = v) },
+                { "List_Error", new WriteTarget("D100", PlcDataType.UInt16, applyWord: v => IPLC.List_Error = v) },
+            };
+
+            for (int i = 0; i < mSetters.Length; i++)
+            {
+                int address = 600 + i;
+                targets["M" + address] = new WriteTarget("M" + address, PlcDataType.Bool, mSetters[i]);
             }
 
             return targets;
@@ -580,14 +663,29 @@ namespace Conv_TF_UI
 
         private readonly struct WriteTarget
         {
-            public WriteTarget(string address, PlcDataType dataType)
+            private readonly Action<bool> _applyBool;
+            private readonly Action<ushort> _applyWord;
+
+            public WriteTarget(string address, PlcDataType dataType, Action<bool> applyBool = null, Action<ushort> applyWord = null)
             {
                 Address = address;
                 DataType = dataType;
+                _applyBool = applyBool;
+                _applyWord = applyWord;
             }
 
             public string Address { get; }
             public PlcDataType DataType { get; }
+
+            public void ApplyBool(bool value)
+            {
+                _applyBool?.Invoke(value);
+            }
+
+            public void ApplyWord(ushort value)
+            {
+                _applyWord?.Invoke(value);
+            }
         }
     }
 }

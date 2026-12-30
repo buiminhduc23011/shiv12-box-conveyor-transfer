@@ -66,16 +66,17 @@ namespace Conv_TF_UI
 
         private void Timer_Tick(object sender, EventArgs e)
         {
+            if (!IsLoaded || !IsVisible)
+            {
+                return;
+            }
+
             try
             {
-                Dispatcher.Invoke(() =>
-                {
-                    Update_Screen();
-                });
+                Update_Screen();
             }
             catch
             {
-
             }
         }
 
@@ -88,13 +89,15 @@ namespace Conv_TF_UI
             ud.bt_Isconnect(S_UR1, MainWindow.Ur1_Connected);
             ud.bt_Isconnect(S_UR2, MainWindow.Ur2_Connected);
             ud.bt_Blue(Off_Coi, IPLC.OFF_Buzzer, false);
-            if (MainWindow.Ur1_Connected == true)
+            if (MainWindow.Ur1_Connected == true && Data.Ur1 != null)
             {
-                txb_Data_Ur1.Text = Data.Ur1.Coditon_Ur.ToString() + "/" + Data.Ur1.Mode_Product.ToString() + "/" + Data.Ur1.Ur_Control.ToString() + "/" + IPLC.Codition_RB1.ToString();
+                string text1 = Data.Ur1.Coditon_Ur.ToString() + "/" + Data.Ur1.Mode_Product.ToString() + "/" + Data.Ur1.Ur_Control.ToString() + "/" + IPLC.Codition_RB1.ToString();
+                if (txb_Data_Ur1.Text != text1) txb_Data_Ur1.Text = text1;
             }
-            if (MainWindow.Ur2_Connected == true)
+            if (MainWindow.Ur2_Connected == true && Data.Ur2 != null)
             {
-                txb_Data_Ur2.Text = Data.Ur2.Coditon_Ur.ToString() + "/" + Data.Ur2.Mode_Product.ToString() + "/" + Data.Ur2.Ur_Control.ToString() + "/" + "1";
+                string text2 = Data.Ur2.Coditon_Ur.ToString() + "/" + Data.Ur2.Mode_Product.ToString() + "/" + Data.Ur2.Ur_Control.ToString() + "/" + "1";
+                if (txb_Data_Ur2.Text != text2) txb_Data_Ur2.Text = text2;
             }
         }
 

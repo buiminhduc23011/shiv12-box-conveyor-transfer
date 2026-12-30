@@ -19,13 +19,24 @@ namespace Conv_TF_UI
 {
     public partial class MainWindow : Window
     {
-        //Screen
-        Auto_Screen Auto_Screen = new Auto_Screen();
-        Manual_Screen Manual_Screen = new Manual_Screen();
-        History_Log_Screen History_Log_Screen = new History_Log_Screen();
-        Setting_Screen Setting_Screen = new Setting_Screen();
-        GPIO Gpio_Screen = new GPIO();
+        //Screen - tạo lazy khi mở lần đầu, chỉ màn đang hiển thị mới chạy timer.
+        private Auto_Screen _autoScreen;
+        private Manual_Screen _manualScreen;
+        private History_Log_Screen _historyScreen;
+        private Setting_Screen _settingScreen;
+        private GPIO _gpioScreen;
+        private UserControl _currentScreen;
         Update_Screen Ud = new Update_Screen();
+
+        private static readonly Brush NavActiveBrush = CreateNavBrush(100, 149, 237);
+        private static readonly Brush NavInactiveBrush = CreateNavBrush(255, 255, 255);
+
+        private static Brush CreateNavBrush(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
 
         private Thread UpdateScreen_Thread;
         private Thread Ur_1_Thread;
@@ -76,13 +87,7 @@ namespace Conv_TF_UI
             Common.Init();
             plc.Start();
             //
-            Pannel_Monitor.Children.Add(Auto_Screen);
-            bt_Auto.Background = new SolidColorBrush(Color.FromRgb(100, 149, 237));
-            bt_Manu.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_Setting.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_History.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_Reset.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_GPIO.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
+            ShowScreen(GetAutoScreen(), bt_Auto);
             //
             Ur_1_Thread.Start();
             Ur_2_Thread.Start();
@@ -305,12 +310,21 @@ namespace Conv_TF_UI
                         string host_socket;
                         host_socket = "http://" + Common.IP_Server + ":" + Common.Port_Server;
                         socket = new SocketIO(host_socket);
+                        // Đăng ký một lần khi tạo socket, không cộng dồn handler mỗi vòng lặp.
+                        socket.OnConnected += (eventSender, eventArgs) =>
+                        {
+                            ConnectSocket = true;
+                        };
+                        socket.OnDisconnected += (eventSender, eventArgs) =>
+                        {
+                            ConnectSocket = false;
+                            IsSendmac = false;
+                        };
                         await socket.ConnectAsync();
                         ConnectSocket = true;
                     }
                     else
                     {
-
                         if (IsSendmac == false)
                         {
                             var mac = new
@@ -321,15 +335,6 @@ namespace Conv_TF_UI
                             ConnectSocket = true;
                             IsSendmac = true;
                         }
-                        socket.OnConnected += (eventSender, eventArgs) =>
-                        {
-                            ConnectSocket = true;
-                        };
-                        socket.OnDisconnected += (eventSender, eventArgs) =>
-                        {
-                            ConnectSocket = false;
-                            IsSendmac = false;
-                        };
                         if (Common.DataQR1 != Common.DataQR1_ && Common.DataQR1.Length >= 6 && Common.DataQR1.Length < 10 && flag_Send_QR1 == false && IPLC.X[21] == true)
                         {
                             var data = new
@@ -384,40 +389,75 @@ namespace Conv_TF_UI
                     Flag_Er = 0;
                 }
                 
-                Dispatcher.Invoke(() =>
+                bool resetError = IPLC.Reset_Error;
+                string dayNow = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+                string modeText = IPLC.S_AM ? "Tự Động" : "Bằng Tay";
+                Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    Ud.bt_Blue(bt_Reset, IPLC.Reset_Error, false);
-                    DateTime dateTime = DateTime.Now;
-                    string formattedDate = dateTime.ToString("dd/MM/yyyy");
-                    string formattedtime = dateTime.ToString("HH:mm:ss");
-                    lb_DayNow.Content = formattedDate + " " + formattedtime;
-                    if (IPLC.S_AM == true) lb_S_AM.Content = "Tự Động";
-                    else lb_S_AM.Content = "Bằng Tay";
-                });
+                    Ud.bt_Blue(bt_Reset, resetError, false);
+                    if (!Equals(lb_DayNow.Content, dayNow)) lb_DayNow.Content = dayNow;
+                    if (!Equals(lb_S_AM.Content, modeText)) lb_S_AM.Content = modeText;
+                }));
                 
                 Thread.Sleep(500);
 
             }
         }
+        private Auto_Screen GetAutoScreen()
+        {
+            return _autoScreen ??= new Auto_Screen();
+        }
+
+        private Manual_Screen GetManualScreen()
+        {
+            return _manualScreen ??= new Manual_Screen();
+        }
+
+        private History_Log_Screen GetHistoryScreen()
+        {
+            return _historyScreen ??= new History_Log_Screen();
+        }
+
+        private Setting_Screen GetSettingScreen()
+        {
+            return _settingScreen ??= new Setting_Screen();
+        }
+
+        private GPIO GetGpioScreen()
+        {
+            return _gpioScreen ??= new GPIO();
+        }
+
+        private void ShowScreen(UserControl screen, Button activeButton)
+        {
+            Button[] navButtons = { bt_Auto, bt_Manu, bt_Setting, bt_History, bt_GPIO };
+            foreach (Button button in navButtons)
+            {
+                Brush brush = ReferenceEquals(button, activeButton) ? NavActiveBrush : NavInactiveBrush;
+                if (!ReferenceEquals(button.Background, brush))
+                {
+                    button.Background = brush;
+                }
+            }
+
+            if (ReferenceEquals(_currentScreen, screen) && Pannel_Monitor.Children.Contains(screen))
+            {
+                return; // Đang đứng sẵn ở màn này: không clear/add lại để khỏi Unloaded/Loaded thừa.
+            }
+
+            // Bỏ màn cũ khỏi cây hiển thị -> màn cũ nhận Unloaded và dừng timer của nó.
+            Pannel_Monitor.Children.Clear();
+            _currentScreen = screen;
+            Pannel_Monitor.Children.Add(screen);
+        }
+
         private void Auto_Click(object sender, RoutedEventArgs e)
         {
-            bt_Auto.Background = new SolidColorBrush(Color.FromRgb(100, 149, 237));
-            bt_Manu.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_Setting.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_History.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_GPIO.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            Pannel_Monitor.Children.Clear();
-            Pannel_Monitor.Children.Add(Auto_Screen);
+            ShowScreen(GetAutoScreen(), bt_Auto);
         }
         private void Manual_Click(object sender, RoutedEventArgs e)
         {
-            bt_Manu.Background = new SolidColorBrush(Color.FromRgb(100, 149, 237));
-            bt_Auto.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_Setting.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_History.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_GPIO.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            Pannel_Monitor.Children.Clear();
-            Pannel_Monitor.Children.Add(Manual_Screen);
+            ShowScreen(GetManualScreen(), bt_Manu);
         }
         private void Reset_Click(object sender, RoutedEventArgs e)
         {
@@ -430,33 +470,15 @@ namespace Conv_TF_UI
         }
         private void History_Click(object sender, RoutedEventArgs e)
         {
-            bt_History.Background = new SolidColorBrush(Color.FromRgb(100, 149, 237));
-            bt_Auto.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_Setting.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_Manu.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_GPIO.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            Pannel_Monitor.Children.Clear();
-            Pannel_Monitor.Children.Add(History_Log_Screen);
+            ShowScreen(GetHistoryScreen(), bt_History);
         }
         private void Setting_Click(object sender, RoutedEventArgs e)
         {
-            bt_Setting.Background = new SolidColorBrush(Color.FromRgb(100, 149, 237));
-            bt_Auto.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_Manu.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_GPIO.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_History.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            Pannel_Monitor.Children.Clear();
-            Pannel_Monitor.Children.Add(Setting_Screen);
+            ShowScreen(GetSettingScreen(), bt_Setting);
         }
         private void GPIO_Click(object sender, RoutedEventArgs e)
         {
-            bt_GPIO.Background = new SolidColorBrush(Color.FromRgb(100, 149, 237));
-            bt_Setting.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_Auto.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_Manu.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            bt_History.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            Pannel_Monitor.Children.Clear();
-            Pannel_Monitor.Children.Add(Gpio_Screen);
+            ShowScreen(GetGpioScreen(), bt_GPIO);
         }
 
         private void bt_Quit_Click(object sender, RoutedEventArgs e)

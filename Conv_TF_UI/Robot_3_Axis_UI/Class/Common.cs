@@ -9,6 +9,11 @@ namespace Conv_TF_UI.Class
     {
         public static string GetMacAddress()
         {
+            if (_macAddress != null)
+            {
+                return _macAddress;
+            }
+
             string macAddress = "";
             foreach (NetworkInterface nic in NetworkInterface.GetAllNetworkInterfaces())
             {
@@ -23,8 +28,14 @@ namespace Conv_TF_UI.Class
 
                 }
             }
+            if (!string.IsNullOrEmpty(macAddress))
+            {
+                _macAddress = macAddress;
+            }
             return macAddress;
         }
+
+        private static string _macAddress;
         public static string Port_QR_1;
         public static string IP_Robot_1;
         public static int Port_Robot_1;

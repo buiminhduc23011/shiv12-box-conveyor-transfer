@@ -28,9 +28,14 @@ namespace Conv_TF_UI.Class
         private const string AppFolderName = "Conv_TF_UI";
         private const string DatabaseFileName = "conv_tf_ui.db";
 
-        private static readonly object InitLock = new object();
-        private static bool _initialized;
+        private static readonly object DbLock = new object();
+        private static volatile bool _initialized;
         private static string _databasePath;
+        private static SqliteConnection _connection;
+        private static Dictionary<int, string> _errorCatalog;
+
+        /// <summary>Phát ra (trên thread gọi AddErrorHistory) khi có bản ghi lịch sử lỗi mới.</summary>
+        public static event Action ErrorHistoryChanged;
 
         public static string DataDirectory
         {
@@ -69,7 +74,7 @@ namespace Conv_TF_UI.Class
                 return;
             }
 
-            lock (InitLock)
+            lock (DbLock)
             {
                 if (_initialized)
                 {
@@ -80,18 +85,15 @@ namespace Conv_TF_UI.Class
                 Directory.CreateDirectory(directory);
                 _databasePath = Path.Combine(directory, DatabaseFileName);
 
-                using (SqliteConnection connection = OpenConnection())
+                _connection = OpenConnection();
+                using (SqliteCommand pragma = _connection.CreateCommand())
                 {
-                    using (SqliteCommand pragma = connection.CreateCommand())
-                    {
-                        pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;";
-                        pragma.ExecuteNonQuery();
-                    }
-
-                    CreateSchema(connection);
-                    ImportLegacyFiles(connection);
+                    pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;";
+                    pragma.ExecuteNonQuery();
                 }
 
+                CreateSchema(_connection);
+                ImportLegacyFiles(_connection);
                 _initialized = true;
             }
         }
@@ -102,7 +104,8 @@ namespace Conv_TF_UI.Class
             {
                 DataSource = _databasePath,
                 Mode = SqliteOpenMode.ReadWriteCreate,
-                ForeignKeys = true
+                ForeignKeys = true,
+                DefaultTimeout = 5
             };
 
             var connection = new SqliteConnection(builder.ToString());
@@ -370,17 +373,19 @@ VALUES ($line, $box_id, $time, $date);";
 
         public static Dictionary<string, string> GetAllSettings()
         {
-            EnsureInitialized();
-            var result = new Dictionary<string, string>(StringComparer.Ordinal);
-            using SqliteConnection connection = OpenConnection();
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = "SELECT setting_key, setting_value FROM settings;";
-            using SqliteDataReader reader = command.ExecuteReader();
-            while (reader.Read())
+            lock (DbLock)
             {
-                result[reader.GetString(0)] = reader.GetString(1);
+                EnsureInitialized();
+                var result = new Dictionary<string, string>(StringComparer.Ordinal);
+                using SqliteCommand command = _connection.CreateCommand();
+                command.CommandText = "SELECT setting_key, setting_value FROM settings;";
+                using SqliteDataReader reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    result[reader.GetString(0)] = reader.GetString(1);
+                }
+                return result;
             }
-            return result;
         }
 
         public static void SaveSettings(IDictionary<string, string> settings)
@@ -390,9 +395,11 @@ VALUES ($line, $box_id, $time, $date);";
                 throw new ArgumentNullException(nameof(settings));
             }
 
-            EnsureInitialized();
-            using SqliteConnection connection = OpenConnection();
-            SaveSettings(connection, null, settings);
+            lock (DbLock)
+            {
+                EnsureInitialized();
+                SaveSettings(_connection, null, settings);
+            }
         }
 
         private static void SaveSettings(
@@ -426,6 +433,19 @@ ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value;";
             }
         }
 
+        private static Dictionary<int, string> LoadErrorCatalog(SqliteConnection connection)
+        {
+            var catalog = new Dictionary<int, string>();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "SELECT id, content FROM error_catalog;";
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                catalog[reader.GetInt32(0)] = reader.GetString(1);
+            }
+            return catalog;
+        }
+
         public static string GetErrorContent(int errorIndex)
         {
             if (errorIndex <= 0)
@@ -435,15 +455,19 @@ ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value;";
 
             try
             {
-                EnsureInitialized();
-                using SqliteConnection connection = OpenConnection();
-                using SqliteCommand command = connection.CreateCommand();
-                command.CommandText = "SELECT content FROM error_catalog WHERE id = $id LIMIT 1;";
-                command.Parameters.Add("$id", SqliteType.Integer).Value = errorIndex;
-                object content = command.ExecuteScalar();
-                if (content != null && content != DBNull.Value)
+                lock (DbLock)
                 {
-                    return Convert.ToString(content) ?? string.Empty;
+                    EnsureInitialized();
+                    // Danh mục lỗi chỉ được import lúc khởi tạo nên cache trong bộ nhớ là đủ.
+                    if (_errorCatalog == null)
+                    {
+                        _errorCatalog = LoadErrorCatalog(_connection);
+                    }
+
+                    if (_errorCatalog.TryGetValue(errorIndex, out string content))
+                    {
+                        return content ?? string.Empty;
+                    }
                 }
             }
             catch
@@ -456,42 +480,59 @@ ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value;";
 
         public static void AddErrorHistory(string content, string time)
         {
-            EnsureInitialized();
-            using SqliteConnection connection = OpenConnection();
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = "INSERT INTO error_history (content, log_time) VALUES ($content, $time);";
-            command.Parameters.Add("$content", SqliteType.Text).Value = content ?? string.Empty;
-            command.Parameters.Add("$time", SqliteType.Text).Value = time ?? string.Empty;
-            command.ExecuteNonQuery();
+            lock (DbLock)
+            {
+                EnsureInitialized();
+                using SqliteCommand command = _connection.CreateCommand();
+                command.CommandText = "INSERT INTO error_history (content, log_time) VALUES ($content, $time);";
+                command.Parameters.Add("$content", SqliteType.Text).Value = content ?? string.Empty;
+                command.Parameters.Add("$time", SqliteType.Text).Value = time ?? string.Empty;
+                command.ExecuteNonQuery();
+            }
+
+            Action handler = ErrorHistoryChanged;
+            if (handler != null)
+            {
+                try
+                {
+                    handler();
+                }
+                catch
+                {
+                    // Không để lỗi của màn hình History ảnh hưởng vòng ghi log.
+                }
+            }
         }
 
         public static List<ErrorHistoryRecord> GetErrorHistory(int limit = 1000)
         {
-            EnsureInitialized();
             if (limit < 1)
             {
                 limit = 1;
             }
 
-            var result = new List<ErrorHistoryRecord>();
-            using SqliteConnection connection = OpenConnection();
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = @"
+            lock (DbLock)
+            {
+                EnsureInitialized();
+                var result = new List<ErrorHistoryRecord>();
+                using SqliteCommand command = _connection.CreateCommand();
+                command.CommandText = @"
 SELECT content, log_time
 FROM error_history
 ORDER BY id DESC
 LIMIT $limit;";
-            command.Parameters.Add("$limit", SqliteType.Integer).Value = limit;
-            using SqliteDataReader reader = command.ExecuteReader();
-            while (reader.Read())
-            {
-                result.Add(new ErrorHistoryRecord
+                command.Parameters.Add("$limit", SqliteType.Integer).Value = limit;
+                using SqliteDataReader reader = command.ExecuteReader();
+                while (reader.Read())
                 {
-                    Content_ = reader.GetString(0),
-                    Time = reader.GetString(1)
-                });
+                    result.Add(new ErrorHistoryRecord
+                    {
+                        Content_ = reader.GetString(0),
+                        Time = reader.GetString(1)
+                    });
+                }
+                return result;
             }
-            return result;
         }
 
         public static void AddBoxLog(int lineNo, string boxId, string time, string date)
@@ -501,43 +542,47 @@ LIMIT $limit;";
                 throw new ArgumentOutOfRangeException(nameof(lineNo), "Chỉ hỗ trợ cụm 1 hoặc cụm 2.");
             }
 
-            EnsureInitialized();
-            using SqliteConnection connection = OpenConnection();
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = @"
+            lock (DbLock)
+            {
+                EnsureInitialized();
+                using SqliteCommand command = _connection.CreateCommand();
+                command.CommandText = @"
 INSERT INTO box_logs (line_no, box_id, log_time, log_date)
 VALUES ($line, $box_id, $time, $date);";
-            command.Parameters.Add("$line", SqliteType.Integer).Value = lineNo;
-            command.Parameters.Add("$box_id", SqliteType.Text).Value = boxId ?? string.Empty;
-            command.Parameters.Add("$time", SqliteType.Text).Value = time ?? string.Empty;
-            command.Parameters.Add("$date", SqliteType.Text).Value = date ?? string.Empty;
-            command.ExecuteNonQuery();
+                command.Parameters.Add("$line", SqliteType.Integer).Value = lineNo;
+                command.Parameters.Add("$box_id", SqliteType.Text).Value = boxId ?? string.Empty;
+                command.Parameters.Add("$time", SqliteType.Text).Value = time ?? string.Empty;
+                command.Parameters.Add("$date", SqliteType.Text).Value = date ?? string.Empty;
+                command.ExecuteNonQuery();
+            }
         }
 
         public static List<BoxLogRecord> GetBoxLogsByDate(int lineNo, string date)
         {
-            EnsureInitialized();
-            var result = new List<BoxLogRecord>();
-            using SqliteConnection connection = OpenConnection();
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = @"
+            lock (DbLock)
+            {
+                EnsureInitialized();
+                var result = new List<BoxLogRecord>();
+                using SqliteCommand command = _connection.CreateCommand();
+                command.CommandText = @"
 SELECT box_id, log_time, log_date
 FROM box_logs
 WHERE line_no = $line AND log_date = $date
 ORDER BY id DESC;";
-            command.Parameters.Add("$line", SqliteType.Integer).Value = lineNo;
-            command.Parameters.Add("$date", SqliteType.Text).Value = date ?? string.Empty;
-            using SqliteDataReader reader = command.ExecuteReader();
-            while (reader.Read())
-            {
-                result.Add(new BoxLogRecord
+                command.Parameters.Add("$line", SqliteType.Integer).Value = lineNo;
+                command.Parameters.Add("$date", SqliteType.Text).Value = date ?? string.Empty;
+                using SqliteDataReader reader = command.ExecuteReader();
+                while (reader.Read())
                 {
-                    BoxID = reader.GetString(0),
-                    Time = reader.GetString(1),
-                    Date = reader.GetString(2)
-                });
+                    result.Add(new BoxLogRecord
+                    {
+                        BoxID = reader.GetString(0),
+                        Time = reader.GetString(1),
+                        Date = reader.GetString(2)
+                    });
+                }
+                return result;
             }
-            return result;
         }
     }
 }

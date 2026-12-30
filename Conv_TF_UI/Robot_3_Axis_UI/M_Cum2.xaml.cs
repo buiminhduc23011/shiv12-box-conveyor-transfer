@@ -46,12 +46,14 @@ namespace Conv_TF_UI
 
         private void Timer_Tick(object sender, EventArgs e)
         {
+            if (!IsLoaded || !IsVisible)
+            {
+                return;
+            }
+
             try
             {
-                Dispatcher.Invoke(() =>
-                {
-                    Update_Screen();
-                });
+                Update_Screen();
             }
             catch
             {
@@ -103,7 +105,7 @@ namespace Conv_TF_UI
         }
         private void D3_3_Click(object sender, RoutedEventArgs e)
         {
-            var data = new Dictionary<string, object> { { "M623", !IPLC.M624 } };
+            var data = new Dictionary<string, object> { { "M623", !IPLC.M623 } };
             string jsonData = JsonConvert.SerializeObject(data);
             plc.Write(jsonData);
         }

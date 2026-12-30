@@ -46,22 +46,21 @@ namespace Conv_TF_UI
         }
         private void Timer_Tick(object sender, EventArgs e)
         {
+            if (!IsLoaded || !IsVisible)
             {
-
-                try
-                {
-                    Dispatcher.Invoke(() =>
-                    {
-                        Update_Error();
-
-                    });
-                    Thread.Sleep(200);
-                }
-                catch { }
-
+                return;
             }
-            void Update_Error()
+
+            // DispatcherTimer đã chạy trên UI thread: cập nhật trực tiếp, không Sleep để tránh treo UI.
+            try
             {
+                Update_Error();
+            }
+            catch { }
+        }
+
+        private void Update_Error()
+        {
                 ud.IO(X0, IPLC.X[0]);
                 ud.IO(X1, IPLC.X[1]);
                 ud.IO(X2, IPLC.X[2]);
@@ -190,7 +189,6 @@ namespace Conv_TF_UI
                 ud.IO(Y74, IPLC.Y[60]);
                 ud.IO(Y75, IPLC.Y[61]);
                 ud.IO(Y76, IPLC.Y[62]);
-            }
         }
     }
 }
