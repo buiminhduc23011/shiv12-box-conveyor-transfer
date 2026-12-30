@@ -91,7 +91,7 @@ namespace Conv_TF_UI
     /// </summary>
     public class PLC
     {
-        private const int PollIntervalMs = 500;
+        private const int PollIntervalMs = 150;
         private const int ReconnectDelayMs = 1000;
         private const int MBitCount = 53;   // M600..M652
         private const int DBlockStart = 39;
