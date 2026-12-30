@@ -193,6 +193,8 @@ namespace Conv_TF_UI
         public MainWindow()
         {
             InitializeComponent();
+            Version appVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            tb_AppVersion.Text = "VERSION " + (appVersion != null ? appVersion.ToString(3) : "2.0.0");
             this.Loaded += new RoutedEventHandler(Window_Loaded);
             Ur_1_Thread = new Thread(new ThreadStart(Ur_1)) { IsBackground = true };
             Ur_2_Thread = new Thread(new ThreadStart(Ur_2)) { IsBackground = true };
