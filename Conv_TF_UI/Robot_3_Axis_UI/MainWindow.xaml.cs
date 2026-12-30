@@ -119,9 +119,16 @@ namespace Conv_TF_UI
             };
             foreach (Thread thread in threadsToClose)
             {
-                if (thread != null)
+                try
                 {
-                    thread.Abort();
+                    if (thread != null && thread.IsAlive)
+                    {
+                        thread.Join(TimeSpan.FromSeconds(1));
+                    }
+                }
+                catch
+                {
+                    // Thread đã kết thúc hoặc chưa từng được start.
                 }
             }
 

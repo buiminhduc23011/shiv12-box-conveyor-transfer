@@ -120,6 +120,14 @@ namespace Conv_TF_UI
             };
             string json = System.Text.Json.JsonSerializer.Serialize(data_Setting);
             File.WriteAllText(Common.PathSetting, json);
+
+            // Áp dụng ngay cấu hình mới cho vòng poll PLC trực tiếp.
+            Common.IP_PLC = txb_IP_PLC.Text;
+            if (int.TryParse(txb_Port_PLC.Text, out int plcPort))
+            {
+                Common.Port_PLC = plcPort;
+            }
+
             MessageBox.Show("Đã Lưu Hoàn Thành");
         }
 
