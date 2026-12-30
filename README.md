@@ -1,15 +1,15 @@
 # Conv_TF_UI — Box Conveyor Transfer
 
-Ứng dụng WPF điều khiển băng tải, kết nối trực tiếp PLC Mitsubishi bằng thư viện **DBI.Drivers**
-(`DBI.Drivers.Core` + `DBI.Drivers.McProtocol` + `DBI.Drivers.Mitsubishi`).
-Service Node.js `Server_PLC` cũ đã được loại bỏ.
+Ứng dụng WPF điều khiển băng tải, kết nối trực tiếp PLC **Mitsubishi FX3U + FX3U-ENET-ADP**
+bằng thư viện **DBI.Drivers** (`DBI.Drivers.Core` + `DBI.Drivers.McProtocol` + `DBI.Drivers.Mitsubishi`,
+MC Protocol A-compatible binary 1E TCP). Service Node.js `Server_PLC` cũ đã được loại bỏ.
 
 ## Kiến trúc
 
 - `Conv_TF_UI/Robot_3_Axis_UI`: ứng dụng WPF, target `net8.0-windows`.
 - `Conv_TF_UI/Robot_3_Axis_UI/Class/PLC.cs`: vòng poll 500 ms đọc/ghi PLC trực tiếp qua
-  `MitsubishiClient` (MC Protocol 3E binary TCP), tự kết nối lại khi mất kết nối và giữ nguyên
-  các cờ tĩnh `IPLC` cho các màn hình.
+  `MitsubishiClient` với profile `MitsubishiModel.Fx3UEnetAdp` (MC Protocol 1E binary TCP),
+  tự kết nối lại khi mất kết nối và giữ nguyên các cờ tĩnh `IPLC` cho các màn hình.
 - `Conv_TF_UI/Robot_3_Axis_UI/Libs/DBI`: DLL DBI được build từ
   <https://github.com/buiminhduc23011/DBI.Drivers> (xem `Libs/DBI/README.md`).
 
@@ -48,8 +48,8 @@ dotnet build Conv_TF_UI\Conv_TF_UI.sln -c Release
 .\Conv_TF_UI\Robot_3_Axis_UI\bin\Release\net8.0-windows\Conv_TF_UI.exe
 ```
 
-Chạy không cần PLC thật: driver DBI có sẵn loopback simulator trong repo DBI.Drivers
-(`samples/Fx5uLoopback`).
+Chạy thử không cần PLC thật: có thể dùng simulator 1E loopback theo contract test
+`tests/DBI.Drivers.Tests/Contract/Fx3uContract.cs` trong repo DBI.Drivers.
 
 ## Ánh xạ PLC
 

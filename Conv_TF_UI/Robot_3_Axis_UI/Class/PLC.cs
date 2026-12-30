@@ -85,7 +85,8 @@ namespace Conv_TF_UI
     }
 
     /// <summary>
-    /// Kết nối trực tiếp PLC Mitsubishi qua DBI.Drivers.Mitsubishi (MC Protocol 3E binary TCP).
+    /// Kết nối trực tiếp PLC Mitsubishi FX3U + FX3U-ENET-ADP qua DBI.Drivers.Mitsubishi
+    /// (MC Protocol A-compatible binary 1E TCP).
     /// Thay thế service Node.js trước đây và giữ nguyên các cờ tĩnh trong IPLC cho các màn hình.
     /// </summary>
     public class PLC
@@ -326,7 +327,11 @@ namespace Conv_TF_UI
                 }
             }
 
-            client = new MitsubishiClient(new MitsubishiOptions(new PlcConnectionOptions(host, port)));
+            // PLC thực tế: FX3U + FX3U-ENET-ADP (MC Protocol A-compatible binary 1E TCP).
+            client = new MitsubishiClient(new MitsubishiOptions(new PlcConnectionOptions(host, port))
+            {
+                Model = MitsubishiModel.Fx3UEnetAdp,
+            });
 
             lock (_clientLock)
             {
