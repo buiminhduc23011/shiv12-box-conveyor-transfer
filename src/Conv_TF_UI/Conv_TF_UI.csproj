@@ -21,9 +21,8 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.34" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.39" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-    <PackageReference Include="NModbus4" Version="2.1.0" />
     <PackageReference Include="SocketIOClient" Version="3.0.8" />
-    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+    <PackageReference Include="System.IO.Ports" Version="9.0.8" />
   </ItemGroup>
 
   <ItemGroup>
@@ -39,6 +38,9 @@
     </Reference>
     <Reference Include="DBI.Drivers.Mitsubishi">
       <HintPath>Libs\DBI\DBI.Drivers.Mitsubishi.dll</HintPath>
+    </Reference>
+    <Reference Include="DBI.Drivers.Modbus">
+      <HintPath>Libs\DBI\DBI.Drivers.Modbus.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

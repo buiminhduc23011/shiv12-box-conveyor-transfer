@@ -4,8 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media;
-using Modbus.Device;
-using System.Net.Sockets;
+using DBI.Drivers.Modbus.TCP;
 using Conv_TF_UI.Class;
 using System.IO.Ports;
 using SocketIOClient;
@@ -138,43 +137,23 @@ namespace Conv_TF_UI
             }
         }
 
-        private static TcpClient CreateUrTcpClient()
-        {
-            return new TcpClient
-            {
-                ReceiveTimeout = 1000,
-                SendTimeout = 1000
-            };
-        }
-
-        private static void CloseUrConnection(ref TcpClient tcpClient, ref IModbusMaster client)
+        private static void CloseUrConnection(ref ModbusTCPMaster client)
         {
             try
             {
-                (client as IDisposable)?.Dispose();
+                client?.Dispose();
             }
             catch
             {
                 // Bỏ qua lỗi giải phóng kết nối cũ.
             }
 
-            try
-            {
-                tcpClient?.Close();
-            }
-            catch
-            {
-                // Bỏ qua lỗi đóng socket cũ.
-            }
-
             client = null;
-            tcpClient = null;
         }
 
         private void Ur_1()
         {
-            TcpClient tcpClient = null;
-            IModbusMaster client = null;
+            ModbusTCPMaster client = null;
             string connectedEndpoint = null;
 
             while (!stopThread)
@@ -182,16 +161,15 @@ namespace Conv_TF_UI
                 try
                 {
                     string endpoint = Common.IP_Robot_1 + ":" + Common.Port_Robot_1;
-                    if (client == null || tcpClient == null || !tcpClient.Connected || connectedEndpoint != endpoint)
+                    if (client == null || !client.IsConnected || connectedEndpoint != endpoint)
                     {
-                        CloseUrConnection(ref tcpClient, ref client);
+                        CloseUrConnection(ref client);
                         Ur1_Connected = false;
                         connectedEndpoint = endpoint;
-                        tcpClient = CreateUrTcpClient();
-                        Ur1.Connect_Ur(Common.IP_Robot_1, Common.Port_Robot_1, tcpClient, out client);
+                        Ur1.Connect_Ur(Common.IP_Robot_1, Common.Port_Robot_1, out client);
                         if (!Ur1.isConnect || client == null)
                         {
-                            CloseUrConnection(ref tcpClient, ref client);
+                            CloseUrConnection(ref client);
                             Ur1.isConnect = false;
                             Ur1_Connected = false;
                             connectedEndpoint = null;
@@ -235,13 +213,14 @@ namespace Conv_TF_UI
                         Mode_Run_1_Temp = 2011;
                         Ur1_Control_Temp = 2011;
                     }
-                    if (IPLC.Ur_Control_1 != 0) client.WriteSingleRegister(1, 200, 0);
+                    // HR200 giữ giá trị 0 sau khi ghi; chỉ ghi khi robot đang bật cờ cần xóa.
+                    if (IPLC.Ur_Control_1 != 0 && Data.Ur1.Ur_Control != 0) client.WriteSingleRegister(1, 200, 0);
                     Thread.Sleep(100);
                 }
                 catch (Exception ex)
                 {
                     Debug.WriteLine("UR1 error: " + ex.Message);
-                    CloseUrConnection(ref tcpClient, ref client);
+                    CloseUrConnection(ref client);
                     Ur1.isConnect = false;
                     Ur1_Connected = false;
                     connectedEndpoint = null;
@@ -251,14 +230,13 @@ namespace Conv_TF_UI
                 }
             }
 
-            CloseUrConnection(ref tcpClient, ref client);
+            CloseUrConnection(ref client);
             Ur1_Connected = false;
         }
 
         private void Ur_2()
         {
-            TcpClient tcpClient = null;
-            IModbusMaster client = null;
+            ModbusTCPMaster client = null;
             string connectedEndpoint = null;
 
             while (!stopThread)
@@ -266,16 +244,15 @@ namespace Conv_TF_UI
                 try
                 {
                     string endpoint = Common.IP_Robot_2 + ":" + Common.Port_Robot_2;
-                    if (client == null || tcpClient == null || !tcpClient.Connected || connectedEndpoint != endpoint)
+                    if (client == null || !client.IsConnected || connectedEndpoint != endpoint)
                     {
-                        CloseUrConnection(ref tcpClient, ref client);
+                        CloseUrConnection(ref client);
                         Ur2_Connected = false;
                         connectedEndpoint = endpoint;
-                        tcpClient = CreateUrTcpClient();
-                        Ur2.Connect_Ur(Common.IP_Robot_2, Common.Port_Robot_2, tcpClient, out client);
+                        Ur2.Connect_Ur(Common.IP_Robot_2, Common.Port_Robot_2, out client);
                         if (!Ur2.isConnect || client == null)
                         {
-                            CloseUrConnection(ref tcpClient, ref client);
+                            CloseUrConnection(ref client);
                             Ur2.isConnect = false;
                             Ur2_Connected = false;
                             connectedEndpoint = null;
@@ -310,7 +287,7 @@ namespace Conv_TF_UI
                 catch (Exception ex)
                 {
                     Debug.WriteLine("UR2 error: " + ex.Message);
-                    CloseUrConnection(ref tcpClient, ref client);
+                    CloseUrConnection(ref client);
                     Ur2.isConnect = false;
                     Ur2_Connected = false;
                     connectedEndpoint = null;
@@ -319,7 +296,7 @@ namespace Conv_TF_UI
                 }
             }
 
-            CloseUrConnection(ref tcpClient, ref client);
+            CloseUrConnection(ref client);
             Ur2_Connected = false;
         }
         private void Qr_1()

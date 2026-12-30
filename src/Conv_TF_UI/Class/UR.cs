@@ -1,10 +1,6 @@
-﻿using Modbus.Device;
+﻿using DBI.Drivers.Modbus.Comm;
+using DBI.Drivers.Modbus.TCP;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net.Sockets;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Conv_TF_UI.Class
 {
@@ -26,47 +22,57 @@ namespace Conv_TF_UI.Class
     {
         public bool isConnect {  get; set; }
 
+        // Giá trị đã ghi thành công vào HR203; null sau khi kết nối lại để buộc ghi đồng bộ lần đầu.
+        private ushort? _lastCodition;
+
         /// <summary>
-        /// Kết nối Modbus TCP tới robot với timeout ngắn, không treo thread khi IP không tới được.
-        /// Caller giữ TcpClient/IModbusMaster và chỉ gọi lại hàm này khi mất kết nối.
+        /// Kết nối Modbus TCP tới robot (DBI.Drivers.Modbus) với timeout ngắn, không treo thread khi IP không tới được.
+        /// Caller giữ ModbusTCPMaster và chỉ gọi lại hàm này khi mất kết nối.
         /// </summary>
-        public void Connect_Ur(string IP, int Port, TcpClient tcpClient, out IModbusMaster Client)
+        public void Connect_Ur(string IP, int Port, out ModbusTCPMaster Client)
         {
             Client = null;
             isConnect = false;
+            _lastCodition = null;
 
             if (string.IsNullOrWhiteSpace(IP) || Port < 1 || Port > 65535)
             {
                 return;
             }
 
+            ModbusTCPMaster client = null;
             try
             {
-                using (var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(2000)))
+                var options = new ModbusConnectionOptions
                 {
-                    tcpClient.ConnectAsync(IP, Port, cts.Token).GetAwaiter().GetResult();
-                }
-
-                if (tcpClient.Connected)
+                    ConnectTimeoutMs = 2000,
+                    ResponseTimeoutMs = 1000,
+                };
+                client = new ModbusTCPMaster(IP, Port, options);
+                client.Connect();
+                if (client.IsConnected)
                 {
-                    NetworkStream stream = tcpClient.GetStream();
-                    stream.ReadTimeout = 1000;
-                    stream.WriteTimeout = 1000;
-                    Client = ModbusIpMaster.CreateIp(tcpClient);
+                    Client = client;
                     isConnect = true;
+                    return;
                 }
-            }
-            catch (OperationCanceledException)
-            {
-                isConnect = false;
             }
             catch (Exception)
             {
                 isConnect = false;
             }
+
+            try
+            {
+                client?.Dispose();
+            }
+            catch
+            {
+                // Bỏ qua lỗi giải phóng client chưa kết nối được.
+            }
         }
 
-        public DataUr Data(bool IsConnect, IModbusMaster Client, ushort startAddress, ushort numRegisters, ushort Codition)
+        public DataUr Data(bool IsConnect, ModbusTCPMaster Client, ushort startAddress, ushort numRegisters, ushort Codition)
         {
             DataUr dataUr = new DataUr();
             if (IsConnect && Client != null)
@@ -76,7 +82,12 @@ namespace Conv_TF_UI.Class
                 dataUr.Ur_Control = data[0];
                 dataUr.Coditon_Ur = data[3];
                 dataUr.Mode_Product = data[2];
-                Client.WriteSingleRegister(1, 203, Codition);
+                // Modbus giữ giá trị thanh ghi nên chỉ cần ghi khi Codition thay đổi.
+                if (_lastCodition != Codition)
+                {
+                    Client.WriteSingleRegister(1, 203, Codition);
+                    _lastCodition = Codition;
+                }
             }
             return dataUr;
         }
