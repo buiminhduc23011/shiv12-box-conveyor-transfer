@@ -3,14 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        TextElement.Foreground="{DynamicResource MaterialDesignBody}"
-        TextElement.FontWeight="Regular"
-        TextElement.FontSize="13"
-        TextOptions.TextFormattingMode="Ideal"
-        TextOptions.TextRenderingMode="Auto"
         Closing="Window_Closing"
-        Background="{DynamicResource MaterialDesignPaper}"
-        FontFamily="{DynamicResource MaterialDesignFont}"
+        Background="{StaticResource CanvasBrush}"
+        FontFamily="Segoe UI"
+        TextElement.Foreground="{StaticResource TextPrimaryBrush}"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
         mc:Ignorable="d"
         WindowStyle="None"
         Height="600"
@@ -20,25 +20,49 @@
     <Window.Resources>
         <Style x:Key="WinButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="44" />
-            <Setter Property="Height" Value="30" />
+            <Setter Property="Height" Value="40" />
             <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#475569" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="#334155" />
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="2">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#E2E8F0" />
+                                <Setter Property="Foreground" Value="#0F172A" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.7" />
+                                <Setter TargetName="Bd" Property="Background" Value="#CBD5E1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="WinCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource WinButtonStyle}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#C42B1C" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.8" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -46,189 +70,141 @@
             </Setter>
         </Style>
     </Window.Resources>
-    <Grid Margin="0,0,0,0">
+
+    <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="32" />
+            <RowDefinition Height="40" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!-- Thanh tiêu đề: kéo di chuyển, thu nhỏ / phóng to / tắt -->
-        <Grid Grid.Row="0" Background="#F1F5F9" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-            <Border BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" />
-            <TextBlock Text="Băng Tải Chuyển Thùng" Foreground="#64748B" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0">
-                <Button x:Name="bt_WinMinimize" Style="{StaticResource WinButtonStyle}" Content="—" ToolTip="Thu nhỏ" Click="Minimize_Click" />
-                <Button x:Name="bt_WinMaximize" Style="{StaticResource WinButtonStyle}" Content="□" ToolTip="Phóng to" Click="Maximize_Click" />
-                <Button x:Name="bt_WinClose" Style="{StaticResource WinButtonStyle}" Content="✕" ToolTip="Tắt" Click="Close_Click" />
+        <Grid Grid.Row="0" Background="{StaticResource CardSubtleBrush}" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" />
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <Image Source="Image/Logo.png"
+                       Height="26"
+                       Width="38"
+                       Stretch="Uniform"
+                       VerticalAlignment="Center"
+                       Margin="0,0,10,0" />
+                <TextBlock Text="BĂNG TẢI CHUYỂN THÙNG"
+                           Foreground="#0F172A"
+                           FontSize="15"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" />
+                <Border Width="1" Height="16" Background="{StaticResource BorderBrush}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="HỆ THỐNG ĐIỀU KHIỂN"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Margin="12,0,0,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Border x:Name="bd_Mode" Height="28" Margin="0,0,12,0" Padding="12,0" Background="#E2E8F0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="2" VerticalAlignment="Center">
+                    <TextBlock x:Name="tb_Mode" Text="--" Foreground="#475569" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+                </Border>
+                <Label x:Name="lb_DayNow"
+                       Content="18/05/2023 20:11:30"
+                       Foreground="#334155"
+                       FontSize="14"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center"
+                       Padding="0"
+                       Margin="0,0,12,0" />
+                <Border Width="1" Height="18" Background="{StaticResource BorderBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                <Button x:Name="bt_WinMinimize" Style="{StaticResource WinButtonStyle}" Content="&#xE921;" ToolTip="Thu nhỏ" Click="Minimize_Click" />
+                <Button x:Name="bt_WinMaximize" Style="{StaticResource WinButtonStyle}" Content="&#xE922;" ToolTip="Phóng to" Click="Maximize_Click" />
+                <Button x:Name="bt_WinClose" Style="{StaticResource WinCloseButtonStyle}" Content="&#xE8BB;" ToolTip="Tắt" Click="Close_Click" />
             </StackPanel>
         </Grid>
 
+        <!-- Vùng làm việc 1024x568, tự co giãn theo màn hình 7 inch -->
         <Viewbox Grid.Row="1" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <Grid Width="1024" Height="568" Background="{DynamicResource MaterialDesignPaper}">
-            <StackPanel>
-                <Grid Margin="5,3,5,0" Height="62">
+            <Grid Width="1024" Height="568" Background="{StaticResource CanvasBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="72" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- ==================== HEADER TRẠNG THÁI ==================== -->
+                <Grid Grid.Row="0" Background="{StaticResource HeaderDarkBrush}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="92" />
+                        <ColumnDefinition Width="84" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="134" />
                     </Grid.ColumnDefinitions>
-                    <Image Grid.Column="0"
-                           Source="Image/Logo.png"
-                           Height="46"
-                           Width="74"
-                           HorizontalAlignment="Left"
-                           VerticalAlignment="Center" />
-                    <Grid Grid.Column="1" Margin="0,0,8,0">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="28" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <Border x:Name="bd_Error_Status" Grid.Row="0" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="2" Background="#F1F5F9">
-                            <Label x:Name="lb_Error_Status" Content="Hệ Thống Không Lỗi" Foreground="#4B7F63" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="0" />
-                        </Border>
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,5,0,0">
-                            <Border x:Name="bd_Plc" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
-                                <TextBlock x:Name="tb_Plc" Text="PLC" Foreground="White" FontSize="11" FontWeight="Bold" />
-                            </Border>
-                            <Border x:Name="bd_Ur1" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
-                                <TextBlock x:Name="tb_Ur1" Text="UR1" Foreground="White" FontSize="11" FontWeight="Bold" />
-                            </Border>
-                            <Border x:Name="bd_Ur2" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
-                                <TextBlock x:Name="tb_Ur2" Text="UR2" Foreground="White" FontSize="11" FontWeight="Bold" />
-                            </Border>
-                            <Border x:Name="bd_Qr1" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
-                                <TextBlock x:Name="tb_Qr1" Text="QR1" Foreground="White" FontSize="11" FontWeight="Bold" />
-                            </Border>
-                            <Border x:Name="bd_Qr2" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
-                                <TextBlock x:Name="tb_Qr2" Text="QR2" Foreground="White" FontSize="11" FontWeight="Bold" />
-                            </Border>
-                            <Border x:Name="bd_Server" Background="#94A3B8" CornerRadius="2" Padding="9,2" Margin="0,0,4,0">
-                                <TextBlock x:Name="tb_Server" Text="Server" Foreground="White" FontSize="11" FontWeight="Bold" />
-                            </Border>
-                            <Border x:Name="bd_Mode" Background="#94A3B8" CornerRadius="2" Padding="9,2">
-                                <TextBlock x:Name="tb_Mode" Text="Chế độ: --" Foreground="White" FontSize="11" FontWeight="Bold" />
-                            </Border>
-                        </StackPanel>
-                    </Grid>
-                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,4,0">
-                        <Label Content="18/05/2023 20:11:30"
-                               x:Name="lb_DayNow"
-                               Foreground="#334155"
-                               FontSize="12"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Right"
-                               Padding="0" />
-                        <Label Content="Không Xác Định"
-                               x:Name="lb_S_AM"
-                               Foreground="#334155"
-                               FontSize="13"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Right"
-                               Padding="0"
-                               Visibility="Collapsed" />
-                    </StackPanel>
+                    <Border Grid.ColumnSpan="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" VerticalAlignment="Bottom" />
+
+                    <!-- Nút icon về màn hình chính (chỉ điều hướng qua Home) -->
+                    <Button x:Name="bt_Home"
+                            Grid.Column="0"
+                            Style="{StaticResource TopNavButton}"
+                            Width="64"
+                            Height="48"
+                            Margin="10,0,0,0"
+                            Padding="0"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            ToolTip="Về màn hình chính"
+                            Click="Home_Click">
+                        <Viewbox Width="26" Height="26">
+                            <Path Data="M12,2 L1.5,11 L4.5,11 L4.5,21 L10,21 L10,14.5 L14,14.5 L14,21 L19.5,21 L19.5,11 L22.5,11 Z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Stretch="Uniform" />
+                        </Viewbox>
+                    </Button>
+
+                    <!-- Cảnh báo hiện tại (trạng thái kết nối xem trong màn Hệ Thống) -->
+                    <Border x:Name="bd_Error_Status"
+                            Grid.Column="1"
+                            Height="44"
+                            Margin="4,0,8,0"
+                            VerticalAlignment="Center"
+                            Background="#F0FDF4"
+                            BorderBrush="#86EFAC"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            ClipToBounds="True">
+                        <Grid x:Name="ErrorMarqueeHost" ClipToBounds="True">
+                            <Label x:Name="lb_Error_Status"
+                                   Content="Hệ Thống Không Lỗi"
+                                   Foreground="#166534"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   VerticalContentAlignment="Center"
+                                   Padding="0"
+                                   Margin="10,0">
+                                <Label.RenderTransform>
+                                    <TranslateTransform x:Name="tt_ErrorStatus" X="0" />
+                                </Label.RenderTransform>
+                            </Label>
+                        </Grid>
+                    </Border>
+
+                    <!-- Nút Xóa Lỗi bên phải, luôn hiện trên header để bấm nhanh -->
+                    <Button x:Name="bt_Reset"
+                            Grid.Column="2"
+                            Style="{StaticResource HeaderResetButton}"
+                            Content="Xóa Lỗi"
+                            Width="124"
+                            Height="48"
+                            Margin="0,0,10,0"
+                            Padding="0"
+                            FontSize="19"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            ToolTip="Gửi PLC xóa lỗi hiện tại"
+                            Click="Reset_Click" />
                 </Grid>
 
-                <StackPanel Orientation="Horizontal"
-                            Margin="5,3,0,0"
-                            Height="500"
-                            Width="1014">
-                    <Grid 
-                         
-                          Width="115">
-                        <Border BorderBrush="Black"
-        BorderThickness="1" />
-                        <StackPanel Margin="0,0,0,0">
-                            <Button Margin="0,5,0,0"
-                                    Content="Tự Động"
-                                    FontSize="15"
-                                    VerticalContentAlignment="Center"
-                                    HorizontalContentAlignment="Center"
-                                    FontWeight="Bold"
-                                    Width="110"
-                                    Height="50"
-                                    x:Name="bt_Auto"
-                                    Click="Auto_Click">
-                            </Button>
-
-
-                            <Button Margin="0,5,0,0"
-                                    Content="Bằng Tay"
-                                    FontSize="15"
-                                    FontWeight="Bold"
-                                    Width="110"
-                                    Height="50"
-                                    x:Name="bt_Manu"
-                                    Click="Manual_Click">
-                            </Button>
-                            <Button Margin="0,5,0,0"
-                                    Content="Xóa Lỗi"
-                                    FontSize="15"
-                                    FontWeight="Bold"
-                                    Width="110"
-                                    Height="50"
-                                    x:Name="bt_Reset"
-                                    Click="Reset_Click">
-                            </Button>
-                            <Button Margin="0,5,0,0"
-                                    Content="Tín Hiệu IO"
-                                    FontSize="15"
-                                    FontWeight="Bold"
-                                    Width="110"
-                                    Height="50"
-                                    x:Name="bt_GPIO"
-                                    Click="GPIO_Click">
-                            </Button>
-                            <Button Margin="0,5,0,0"
-                                    Content="Lịch Sử"
-                                    FontSize="15"
-                                    FontWeight="Bold"
-                                    Width="110"
-                                    Height="50"
-                                    x:Name="bt_History"
-                                    Click="History_Click">
-                            </Button>
-                            <Button Margin="0,5,0,0"
-                                    Content="Hệ Thống"
-                                    FontSize="15"
-                                    FontWeight="Bold"
-                                    Width="110"
-                                    Height="50"
-                                    x:Name="bt_Setting"
-                                    Click="Setting_Click">
-                            </Button>
-                            <Button Margin="0,80,0,0"
-        Content="Thoát"
-        FontSize="15"
-        FontWeight="Bold"
-        Width="110"
-        Height="50"
-        x:Name="bt_Quit" Click="bt_Quit_Click">
-                            </Button>
-
-                            <Label Content="Version 2.0.0"
-                                   Margin="0,5,0,0"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Bottom"
-                                   FontSize="10"
-                                   FontFamily="Source Sans Pro"
-                                   Foreground="Black">
-                            </Label>
-
-                        </StackPanel>
-                    </Grid>
-                    <Grid Margin="5,0,0,0">
-                        <Border BorderBrush="Black"
-BorderThickness="1" />
-                        <Grid x:Name="Pannel_Monitor"
-                                    Width="880"
-                                    Height="500" />
-                    </Grid>
-                </StackPanel>
-            </StackPanel>
+                <!-- ==================== KHU VỰC HIỂN THỊ MÀN HÌNH ==================== -->
+                <Grid Grid.Row="1" Background="{StaticResource CanvasBrush}">
+                    <Grid x:Name="Pannel_Monitor" Margin="10,8,10,8" />
+                </Grid>
             </Grid>
         </Viewbox>
-
     </Grid>
-
 </Window>

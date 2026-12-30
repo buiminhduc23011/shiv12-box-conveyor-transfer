@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 
 namespace Conv_TF_UI.Class
@@ -27,6 +28,8 @@ namespace Conv_TF_UI.Class
     {
         private const string AppFolderName = "Conv_TF_UI";
         private const string DatabaseFileName = "conv_tf_ui.db";
+        private const int ErrorHistoryRetentionDays = 30;
+        private const string HistoryTimeFormat = "dd/MM/yyyy HH:mm:ss";
 
         private static readonly object DbLock = new object();
         private static volatile bool _initialized;
@@ -94,6 +97,7 @@ namespace Conv_TF_UI.Class
 
                 CreateSchema(_connection);
                 ImportLegacyFiles(_connection);
+                PurgeExpiredErrorHistory(_connection);
                 _initialized = true;
             }
         }
@@ -488,6 +492,7 @@ ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value;";
                 command.Parameters.Add("$content", SqliteType.Text).Value = content ?? string.Empty;
                 command.Parameters.Add("$time", SqliteType.Text).Value = time ?? string.Empty;
                 command.ExecuteNonQuery();
+                PurgeExpiredErrorHistory(_connection);
             }
 
             Action handler = ErrorHistoryChanged;
@@ -502,6 +507,44 @@ ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value;";
                     // Không để lỗi của màn hình History ảnh hưởng vòng ghi log.
                 }
             }
+        }
+
+        private static void PurgeExpiredErrorHistory(SqliteConnection connection)
+        {
+            DateTime cutoff = DateTime.Now.AddDays(-ErrorHistoryRetentionDays);
+            var expiredIds = new List<long>();
+
+            using (SqliteCommand select = connection.CreateCommand())
+            {
+                select.CommandText = "SELECT id, log_time FROM error_history;";
+                using SqliteDataReader reader = select.ExecuteReader();
+                while (reader.Read())
+                {
+                    string logTime = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                    if (DateTime.TryParseExact(logTime, HistoryTimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsed)
+                        && parsed < cutoff)
+                    {
+                        expiredIds.Add(reader.GetInt64(0));
+                    }
+                }
+            }
+
+            if (expiredIds.Count == 0)
+            {
+                return;
+            }
+
+            using SqliteTransaction transaction = connection.BeginTransaction();
+            using SqliteCommand delete = connection.CreateCommand();
+            delete.Transaction = transaction;
+            delete.CommandText = "DELETE FROM error_history WHERE id = $id;";
+            SqliteParameter idParameter = delete.Parameters.Add("$id", SqliteType.Integer);
+            foreach (long id in expiredIds)
+            {
+                idParameter.Value = id;
+                delete.ExecuteNonQuery();
+            }
+            transaction.Commit();
         }
 
         public static List<ErrorHistoryRecord> GetErrorHistory(int limit = 1000)

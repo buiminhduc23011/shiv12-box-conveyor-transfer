@@ -1,39 +1,299 @@
-﻿using Conv_TF_UI.Class;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace Conv_TF_UI
 {
-    /// <summary>
-    /// Interaction logic for GPIO.xaml
-    /// </summary>
+    public sealed class IoRow : INotifyPropertyChanged
+    {
+        private static readonly Brush OnBackground = Freeze(22, 101, 52);
+        private static readonly Brush OnForeground = Freeze(255, 255, 255);
+        private static readonly Brush OffBackground = Freeze(226, 232, 240);
+        private static readonly Brush OffForeground = Freeze(100, 116, 139);
+
+        private bool _isOn;
+
+        public IoRow(string address, string description)
+        {
+            Address = address;
+            Description = description;
+        }
+
+        public string Address { get; }
+        public string Description { get; }
+
+        public bool IsOn
+        {
+            get => _isOn;
+            set
+            {
+                if (_isOn == value)
+                {
+                    return;
+                }
+                _isOn = value;
+                OnPropertyChanged(nameof(IsOn));
+                OnPropertyChanged(nameof(StateText));
+                OnPropertyChanged(nameof(StateBrush));
+                OnPropertyChanged(nameof(StateForeground));
+            }
+        }
+
+        public string StateText => _isOn ? "BẬT" : "TẮT";
+        public Brush StateBrush => _isOn ? OnBackground : OffBackground;
+        public Brush StateForeground => _isOn ? OnForeground : OffForeground;
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        private void OnPropertyChanged(string propertyName)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        private static Brush Freeze(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+    }
+
     public partial class GPIO : UserControl
     {
         private DispatcherTimer timer;
-        Update_Screen ud = new Update_Screen();
+        private readonly List<IoRow> _x1 = new List<IoRow>();
+        private readonly List<IoRow> _x2 = new List<IoRow>();
+        private readonly List<IoRow> _x3 = new List<IoRow>();
+        private readonly List<IoRow> _y1 = new List<IoRow>();
+        private readonly List<IoRow> _y2 = new List<IoRow>();
+        private readonly List<IoRow> _y3 = new List<IoRow>();
+        private readonly Button[] _tabs;
+        private Button _activeTab;
+
+        private static readonly Brush TabActiveBrush = Freeze(15, 108, 189);
+        private static readonly Brush TabActiveBorderBrush = Freeze(11, 92, 171);
+        private static readonly Brush TabActiveForeground = Freeze(255, 255, 255);
+        private static readonly Brush TabInactiveBrush = Freeze(255, 255, 255);
+        private static readonly Brush TabInactiveBorderBrush = Freeze(148, 163, 184);
+        private static readonly Brush TabInactiveForeground = Freeze(51, 65, 85);
+
+        private static readonly string[] InputAddresses =
+        {
+            "X0", "X1", "X2", "X3", "X4", "X5", "X6", "X7",
+            "X10", "X11", "X12", "X13", "X14", "X15", "X16", "X17",
+            "X20", "X21", "X22", "X23", "X24", "X25", "X26", "X27",
+            "X30", "X31", "X32", "X33", "X34", "X35", "X36", "X37",
+            "X40", "X41", "X42", "X43", "X44", "X45", "X46", "X47",
+            "X50", "X51", "X52", "X53", "X54", "X55", "X56", "X57",
+            "X60", "X61", "X62", "X63", "X64", "X65", "X66", "X67",
+            "X70", "X71", "X72", "X73", "X74", "X75", "X76"
+        };
+
+        private static readonly string[] InputDescriptions =
+        {
+            "Nút dừng khẩn 1",
+            "Nút gạt Auto/Man",
+            "Nút nhấn Start",
+            "Nút nhấn Stop",
+            "Cảm biến an toàn 1",
+            "Cảm biến kẹp thùng 1 (Tiến)",
+            "Cảm biến kẹp thùng 1 (Lùi)",
+            "Cảm biến dừng băng tải belt 1",
+            "Robot báo đầy thùng cụm 1",
+            "Robot yêu cầu thêm tấm cụm 1",
+            "Cảm biến nâng tấm 1 (Tiến)",
+            "Cảm biến hạ tấm 1 (Lùi)",
+            "Cảm biến vị trí gốc cụm tay xoay 1",
+            "Cảm biến nâng cụm tay xoay 1 (Lùi)",
+            "Cảm biến hạ cụm tay xoay 1 (Tiến)",
+            "Cảm biến hạ thùng 1 (Tiến)",
+            "Cảm biến nâng thùng 1 (Lùi)",
+            "Cảm biến kẹp thùng cụm cấp 1 (Tiến)",
+            "Cảm biến kẹp thùng cụm cấp 1 (Lùi)",
+            "Cảm biến hạ kẹp thùng cụm cấp 1 (Tiến)",
+            "Cảm biến nâng kẹp thùng cụm cấp 1 (Lùi)",
+            "Cảm biến check thùng 1",
+            "Cảm biến an toàn 2",
+            "Cảm biến kẹp thùng 2 (Tiến)",
+            "Cảm biến kẹp thùng 2 (Lùi)",
+            "Cảm biến dừng băng tải belt 2",
+            "Robot yêu cầu thêm tấm cụm 2",
+            "Robot báo đầy thùng cụm 2",
+            "Cảm biến nâng tấm 2 (Tiến)",
+            "Cảm biến hạ tấm 2 (Lùi)",
+            "Cảm biến vị trí gốc cụm tay xoay 2",
+            "Cảm biến nâng cụm tay xoay 2 (Lùi)",
+            "Cảm biến hạ cụm tay xoay 2 (Tiến)",
+            "Cảm biến hạ thùng 2 (Tiến)",
+            "Cảm biến nâng thùng 2 (Lùi)",
+            "Cảm biến kẹp thùng cụm cấp 2 (Tiến)",
+            "Cảm biến kẹp thùng cụm cấp 2 (Lùi)",
+            "Cảm biến hạ kẹp thùng cụm cấp 2 (Tiến)",
+            "Cảm biến nâng kẹp thùng cụm cấp 2 (Lùi)",
+            "Cảm biến check thùng 2",
+            "Cảm biến Stopper 1 Up",
+            "Cảm biến Stopper 1 Down",
+            "Cảm biến Stopper 2 Up",
+            "Cảm biến Stopper 2 Down",
+            "Cảm biến dừng băng tải Roller 1",
+            "Cảm biến check băng tải RGV",
+            "Công tắc hành trình cụm 1",
+            "Công tắc hành trình cụm 2",
+            "Cảm biến 1 cuối băng tải finish",
+            "Nút Start trên hộp nút nhấn 1",
+            "Nút Start trên hộp nút nhấn 2",
+            "Cảm biến vị trí lấy tấm cụm 1",
+            "Cảm biến vị trí lấy tấm cụm 2",
+            "Cảm biến check hút 1",
+            "Cảm biến check hút 2",
+            "Nút Stop trên hộp nút nhấn 1",
+            "Nút Stop trên hộp nút nhấn 2",
+            "Nút EMG trên hộp nút nhấn 1",
+            "Nút EMG trên hộp nút nhấn 2",
+            "Cảm biến 2 băng tải finish",
+            "Dự phòng",
+            "Dự phòng",
+            "Dự phòng"
+        };
+
+        private static readonly string[] OutputAddresses =
+        {
+            "Y0", "Y1", "Y2", "Y3", "Y4", "Y5", "Y6", "Y7",
+            "Y10", "Y11", "Y12", "Y13", "Y14", "Y15", "Y16", "Y17",
+            "Y20", "Y21", "Y22", "Y23", "Y24", "Y25", "Y26", "Y27",
+            "Y30", "Y31", "Y32", "Y33", "Y34", "Y35", "Y36", "Y37",
+            "Y40", "Y41", "Y42", "Y43", "Y44", "Y45", "Y46", "Y47",
+            "Y50", "Y51", "Y52", "Y53", "Y54", "Y55", "Y56", "Y57",
+            "Y60", "Y61", "Y62", "Y63", "Y64", "Y65", "Y66", "Y67",
+            "Y70", "Y71", "Y72", "Y73", "Y74", "Y75", "Y76"
+        };
+
+        private static readonly string[] OutputDescriptions =
+        {
+            "Xy lanh xoay đến vị trí thả tấm 1",
+            "Xy lanh xoay đến vị trí thả tấm 2",
+            "Băng tải belt 1 chạy thuận",
+            "Băng tải belt 1 chạy nghịch",
+            "Xy lanh xoay đến vị trí gốc 1",
+            "Xy lanh xoay đến vị trí gốc 2",
+            "Đèn nút nhấn Start",
+            "Đèn nút nhấn Stop",
+            "Dự phòng",
+            "Dự phòng",
+            "Đèn đỏ đèn tháp",
+            "Đèn vàng đèn tháp",
+            "Đèn xanh đèn tháp",
+            "Buzzer",
+            "Băng tải belt 2 chạy thuận",
+            "Băng tải belt 2 chạy nghịch",
+            "Băng tải roller lấy thùng cụm 1",
+            "Băng tải chuyển thùng RGV lùi",
+            "Băng tải chuyển thùng RGV tiến",
+            "Băng tải roller lấy thùng cụm 2",
+            "Băng tải belt finish",
+            "Van kẹp thùng cụm 1",
+            "Van nhả kẹp thùng cụm 1",
+            "Stopper 0 Up",
+            "Stopper 0 Down",
+            "Van hút tấm 1",
+            "Van hạ tấm cụm 1",
+            "Van nâng tấm cụm 1",
+            "Van hạ cụm 1",
+            "Van nâng cụm 1",
+            "Van hạ thùng 1 xuống",
+            "Van nâng thùng 1 lên",
+            "Van kẹp thùng cụm cấp 1",
+            "Van nhả kẹp thùng cụm cấp 1",
+            "Van hạ kẹp thùng cụm cấp 1",
+            "Van nâng kẹp thùng cụm cấp 1",
+            "Van kẹp thùng cụm 2",
+            "Van nhả thùng cụm 2",
+            "Dự phòng",
+            "Dự phòng",
+            "Van hút tấm 2",
+            "Van hạ tấm cụm 2",
+            "Van nâng tấm cụm 2",
+            "Van hạ cụm 2",
+            "Van nâng cụm 2",
+            "Van hạ thùng 2 xuống",
+            "Van nâng thùng 2 lên",
+            "Van kẹp thùng cụm cấp 2",
+            "Van nhả kẹp thùng cụm cấp 2",
+            "Van hạ kẹp thùng cụm cấp 2",
+            "Van nâng kẹp thùng cụm cấp 2",
+            "Van Stopper 1 Up",
+            "Van Stopper 1 Down",
+            "Van Stopper 2 Up",
+            "Van Stopper 2 Down",
+            "Đã thêm khay 1",
+            "Đã thêm tấm 2",
+            "Đã thêm tấm 1",
+            "Đã thêm khay 2",
+            "Dự phòng",
+            "Đèn đỏ đèn tháp 1",
+            "Đèn vàng đèn tháp 1",
+            "Buzzer 1"
+        };
+
         public GPIO()
         {
             InitializeComponent();
+            _tabs = new[] { bt_TabX1, bt_TabX2, bt_TabX3, bt_TabY1, bt_TabY2, bt_TabY3 };
+            BuildRows();
+            SelectTab(bt_TabX1, 0);
             Loaded += loaded;
             Unloaded += unloaded;
         }
+
+        private void BuildRows()
+        {
+            AddSlice(_x1, InputAddresses, InputDescriptions, 0, 21);
+            AddSlice(_x2, InputAddresses, InputDescriptions, 21, 21);
+            AddSlice(_x3, InputAddresses, InputDescriptions, 42, 21);
+            AddSlice(_y1, OutputAddresses, OutputDescriptions, 0, 21);
+            AddSlice(_y2, OutputAddresses, OutputDescriptions, 21, 21);
+            AddSlice(_y3, OutputAddresses, OutputDescriptions, 42, 21);
+        }
+
+        private static void AddSlice(List<IoRow> rows, string[] addresses, string[] descriptions, int start, int count)
+        {
+            int max = Math.Min(addresses.Length, descriptions.Length);
+            int end = Math.Min(max, start + count);
+            for (int i = start; i < end; i++)
+            {
+                rows.Add(new IoRow(addresses[i], descriptions[i]));
+            }
+        }
+
+        private void Tab_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && int.TryParse(button.Tag?.ToString(), out int index))
+            {
+                SelectTab(button, index);
+            }
+        }
+
+        private void SelectTab(Button activeTab, int index)
+        {
+            _activeTab = activeTab;
+            foreach (Button tab in _tabs)
+            {
+                bool active = ReferenceEquals(tab, activeTab);
+                tab.Background = active ? TabActiveBrush : TabInactiveBrush;
+                tab.Foreground = active ? TabActiveForeground : TabInactiveForeground;
+                tab.BorderBrush = active ? TabActiveBorderBrush : TabInactiveBorderBrush;
+            }
+
+            ListIo.ItemsSource = index == 0 ? _x1 : index == 1 ? _x2 : index == 2 ? _x3 : index == 3 ? _y1 : index == 4 ? _y2 : _y3;
+        }
+
         private void unloaded(object sender, RoutedEventArgs e)
         {
-            timer.Stop();
+            timer?.Stop();
         }
 
         private void loaded(object sender, RoutedEventArgs e)
@@ -42,8 +302,8 @@ namespace Conv_TF_UI
             timer.Interval = TimeSpan.FromMilliseconds(200);
             timer.Tick += Timer_Tick;
             timer.Start();
-
         }
+
         private void Timer_Tick(object sender, EventArgs e)
         {
             if (!IsLoaded || !IsVisible)
@@ -56,140 +316,35 @@ namespace Conv_TF_UI
             {
                 Update_Error();
             }
-            catch { }
+            catch
+            {
+            }
         }
 
         private void Update_Error()
         {
-                ud.IO(X0, IPLC.X[0]);
-                ud.IO(X1, IPLC.X[1]);
-                ud.IO(X2, IPLC.X[2]);
-                ud.IO(X3, IPLC.X[3]);
-                ud.IO(X4, IPLC.X[4]);
-                ud.IO(X5, IPLC.X[5]);
-                ud.IO(X6, IPLC.X[6]);
-                ud.IO(X7, IPLC.X[7]);
-                ud.IO(X10, IPLC.X[8]);
-                ud.IO(X11, IPLC.X[9]);
-                ud.IO(X12, IPLC.X[10]);
-                ud.IO(X13, IPLC.X[11]);
-                ud.IO(X14, IPLC.X[12]);
-                ud.IO(X15, IPLC.X[13]);
-                ud.IO(X16, IPLC.X[14]);
-                ud.IO(X17, IPLC.X[15]);
-                ud.IO(X20, IPLC.X[16]);
-                ud.IO(X21, IPLC.X[17]);
-                ud.IO(X22, IPLC.X[18]);
-                ud.IO(X23, IPLC.X[19]);
-                ud.IO(X24, IPLC.X[20]);
-                ud.IO(X25, IPLC.X[21]);
-                ud.IO(X26, IPLC.X[22]);
-                ud.IO(X27, IPLC.X[23]);
-                ud.IO(X30, IPLC.X[24]);
-                ud.IO(X31, IPLC.X[25]);
-                ud.IO(X32, IPLC.X[26]);
-                ud.IO(X33, IPLC.X[27]);
-                ud.IO(X34, IPLC.X[28]);
-                ud.IO(X35, IPLC.X[29]);
-                ud.IO(X36, IPLC.X[30]);
-                ud.IO(X37, IPLC.X[31]);
-                ud.IO(X40, IPLC.X[32]);
-                ud.IO(X41, IPLC.X[33]);
-                ud.IO(X42, IPLC.X[34]);
-                ud.IO(X43, IPLC.X[35]);
-                ud.IO(X44, IPLC.X[36]);
-                ud.IO(X45, IPLC.X[37]);
-                ud.IO(X46, IPLC.X[38]);
-                ud.IO(X47, IPLC.X[39]);
-                ud.IO(X50, IPLC.X[40]);
-                ud.IO(X51, IPLC.X[41]);
-                ud.IO(X52, IPLC.X[42]);
-                ud.IO(X53, IPLC.X[43]);
-                ud.IO(X54, IPLC.X[44]);
-                ud.IO(X55, IPLC.X[45]);
-                ud.IO(X56, IPLC.X[46]);
-                ud.IO(X57, IPLC.X[47]);
-                ud.IO(X60, IPLC.X[48]);
-                ud.IO(X61, IPLC.X[49]);
-                ud.IO(X62, IPLC.X[50]);
-                ud.IO(X63, IPLC.X[51]);
-                ud.IO(X64, IPLC.X[52]);
-                ud.IO(X65, IPLC.X[53]);
-                ud.IO(X66, IPLC.X[54]);
-                ud.IO(X67, IPLC.X[55]);
-                ud.IO(X70, IPLC.X[56]);
-                ud.IO(X71, IPLC.X[57]);
-                ud.IO(X72, IPLC.X[58]);
-                ud.IO(X73, IPLC.X[59]);
-                ud.IO(X74, IPLC.X[60]);
-                ud.IO(X75, IPLC.X[61]);
-                ud.IO(X76, IPLC.X[62]);
+            UpdateSlice(_x1, IPLC.X, 0);
+            UpdateSlice(_x2, IPLC.X, 21);
+            UpdateSlice(_x3, IPLC.X, 42);
+            UpdateSlice(_y1, IPLC.Y, 0);
+            UpdateSlice(_y2, IPLC.Y, 21);
+            UpdateSlice(_y3, IPLC.Y, 42);
+        }
 
-                //
-                ud.IO(Y0, IPLC.Y[0]);
-                ud.IO(Y1, IPLC.Y[1]);
-                ud.IO(Y2, IPLC.Y[2]);
-                ud.IO(Y3, IPLC.Y[3]);
-                ud.IO(Y4, IPLC.Y[4]);
-                ud.IO(Y5, IPLC.Y[5]);
-                ud.IO(Y6, IPLC.Y[6]);
-                ud.IO(Y7, IPLC.Y[7]);
-                ud.IO(Y10, IPLC.Y[8]);
-                ud.IO(Y11, IPLC.Y[9]);
-                ud.IO(Y12, IPLC.Y[10]);
-                ud.IO(Y13, IPLC.Y[11]);
-                ud.IO(Y14, IPLC.Y[12]);
-                ud.IO(Y15, IPLC.Y[13]);
-                ud.IO(Y16, IPLC.Y[14]);
-                ud.IO(Y17, IPLC.Y[15]);
-                ud.IO(Y20, IPLC.Y[16]);
-                ud.IO(Y21, IPLC.Y[17]);
-                ud.IO(Y22, IPLC.Y[18]);
-                ud.IO(Y23, IPLC.Y[19]);
-                ud.IO(Y24, IPLC.Y[20]);
-                ud.IO(Y25, IPLC.Y[21]);
-                ud.IO(Y26, IPLC.Y[22]);
-                ud.IO(Y27, IPLC.Y[23]);
-                ud.IO(Y30, IPLC.Y[24]);
-                ud.IO(Y31, IPLC.Y[25]);
-                ud.IO(Y32, IPLC.Y[26]);
-                ud.IO(Y33, IPLC.Y[27]);
-                ud.IO(Y34, IPLC.Y[28]);
-                ud.IO(Y35, IPLC.Y[29]);
-                ud.IO(Y36, IPLC.Y[30]);
-                ud.IO(Y37, IPLC.Y[31]);
-                ud.IO(Y40, IPLC.Y[32]);
-                ud.IO(Y41, IPLC.Y[33]);
-                ud.IO(Y42, IPLC.Y[34]);
-                ud.IO(Y43, IPLC.Y[35]);
-                ud.IO(Y44, IPLC.Y[36]);
-                ud.IO(Y45, IPLC.Y[37]);
-                ud.IO(Y46, IPLC.Y[38]);
-                ud.IO(Y47, IPLC.Y[39]);
-                ud.IO(Y50, IPLC.Y[40]);
-                ud.IO(Y51, IPLC.Y[41]);
-                ud.IO(Y52, IPLC.Y[42]);
-                ud.IO(Y53, IPLC.Y[43]);
-                ud.IO(Y54, IPLC.Y[44]);
-                ud.IO(Y55, IPLC.Y[45]);
-                ud.IO(Y56, IPLC.Y[46]);
-                ud.IO(Y57, IPLC.Y[47]);
-                ud.IO(Y60, IPLC.Y[48]);
-                ud.IO(Y61, IPLC.Y[49]);
-                ud.IO(Y62, IPLC.Y[50]);
-                ud.IO(Y63, IPLC.Y[51]);
-                ud.IO(Y64, IPLC.Y[52]);
-                ud.IO(Y65, IPLC.Y[53]);
-                ud.IO(Y66, IPLC.Y[54]);
-                ud.IO(Y67, IPLC.Y[55]);
-                ud.IO(Y70, IPLC.Y[56]);
-                ud.IO(Y71, IPLC.Y[57]);
-                ud.IO(Y72, IPLC.Y[58]);
-                ud.IO(Y73, IPLC.Y[59]);
-                ud.IO(Y74, IPLC.Y[60]);
-                ud.IO(Y75, IPLC.Y[61]);
-                ud.IO(Y76, IPLC.Y[62]);
+        private static void UpdateSlice(List<IoRow> rows, bool[] values, int offset)
+        {
+            for (int i = 0; i < rows.Count; i++)
+            {
+                int plcIndex = offset + i;
+                rows[i].IsOn = values != null && plcIndex < values.Length && values[plcIndex];
+            }
+        }
+
+        private static Brush Freeze(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
         }
     }
 }
-

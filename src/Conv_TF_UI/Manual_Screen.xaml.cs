@@ -28,8 +28,12 @@ namespace Conv_TF_UI
         private M_Cum2 GetCum2() => M2 ??= new M_Cum2();
         private M_Cum3 GetCum3() => M3 ??= new M_Cum3();
 
-        private static readonly Brush TabActiveBrush = CreateTabBrush(100, 149, 237);
+        private static readonly Brush TabActiveBrush = CreateTabBrush(15, 108, 189);
+        private static readonly Brush TabActiveBorderBrush = CreateTabBrush(11, 92, 171);
+        private static readonly Brush TabActiveForeground = CreateTabBrush(255, 255, 255);
         private static readonly Brush TabInactiveBrush = CreateTabBrush(255, 255, 255);
+        private static readonly Brush TabInactiveBorderBrush = CreateTabBrush(148, 163, 184);
+        private static readonly Brush TabInactiveForeground = CreateTabBrush(51, 65, 85);
 
         private static Brush CreateTabBrush(byte r, byte g, byte b)
         {
@@ -55,11 +59,18 @@ namespace Conv_TF_UI
 
         private void SelectTab(Button activeButton, UserControl screen)
         {
-            bt_Cum1.Background = ReferenceEquals(activeButton, bt_Cum1) ? TabActiveBrush : TabInactiveBrush;
-            bt_Cum2.Background = ReferenceEquals(activeButton, bt_Cum2) ? TabActiveBrush : TabInactiveBrush;
-            bt_CumHoanThanh.Background = ReferenceEquals(activeButton, bt_CumHoanThanh) ? TabActiveBrush : TabInactiveBrush;
+            StyleTab(bt_Cum1, ReferenceEquals(activeButton, bt_Cum1));
+            StyleTab(bt_Cum2, ReferenceEquals(activeButton, bt_Cum2));
+            StyleTab(bt_CumHoanThanh, ReferenceEquals(activeButton, bt_CumHoanThanh));
             Manual_Monitor.Children.Clear();
             Manual_Monitor.Children.Add(screen);
+        }
+
+        private static void StyleTab(Button button, bool active)
+        {
+            button.Background = active ? TabActiveBrush : TabInactiveBrush;
+            button.Foreground = active ? TabActiveForeground : TabInactiveForeground;
+            button.BorderBrush = active ? TabActiveBorderBrush : TabInactiveBorderBrush;
         }
 
         private void bt_Cum1_Click(object sender, RoutedEventArgs e)

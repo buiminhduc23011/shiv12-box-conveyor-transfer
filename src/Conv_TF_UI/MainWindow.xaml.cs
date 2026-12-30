@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using DBI.Drivers.Modbus.TCP;
 using Conv_TF_UI.Class;
 using System.IO.Ports;
@@ -22,27 +23,45 @@ namespace Conv_TF_UI
     public partial class MainWindow : Window
     {
         //Screen - tạo lazy khi mở lần đầu, chỉ màn đang hiển thị mới chạy timer.
+        private Home_Screen _homeScreen;
         private Auto_Screen _autoScreen;
         private Manual_Screen _manualScreen;
         private History_Log_Screen _historyScreen;
         private Setting_Screen _settingScreen;
         private GPIO _gpioScreen;
         private UserControl _currentScreen;
-        Update_Screen Ud = new Update_Screen();
 
-        private static readonly Brush NavActiveBrush = CreateNavBrush(100, 149, 237);
+        // Bảng màu công nghiệp nền sáng: bề mặt trung tính, màu chỉ dùng cho trạng thái.
+        private static readonly Brush NavActiveBrush = CreateNavBrush(15, 108, 189);
         private static readonly Brush NavInactiveBrush = CreateNavBrush(255, 255, 255);
-        private static readonly Brush HdrOkBrush = CreateNavBrush(111, 168, 138);
-        private static readonly Brush HdrBadBrush = CreateNavBrush(196, 131, 131);
-        private static readonly Brush HdrManualBrush = CreateNavBrush(206, 156, 87);
-        private static readonly Brush HdrErrorBgBrush = CreateNavBrush(248, 227, 227);
-        private static readonly Brush HdrOkBgBrush = CreateNavBrush(230, 242, 234);
-        private static readonly Brush HdrTextRedBrush = CreateNavBrush(154, 91, 91);
-        private static readonly Brush HdrTextGreenBrush = CreateNavBrush(75, 127, 99);
+        private static readonly Brush NavActiveBorderBrush = CreateNavBrush(11, 92, 171);
+        private static readonly Brush NavInactiveBorderBrush = CreateNavBrush(203, 213, 225);
+        private static readonly Brush NavActiveForeground = CreateNavBrush(255, 255, 255);
+        private static readonly Brush NavInactiveForeground = CreateNavBrush(51, 65, 85);
+        private static readonly Brush HdrOkChipBg = CreateNavBrush(220, 252, 231);
+        private static readonly Brush HdrOkChipFg = CreateNavBrush(22, 101, 52);
+        private static readonly Brush HdrOkChipBorder = CreateNavBrush(134, 239, 172);
+        private static readonly Brush HdrBadChipBg = CreateNavBrush(254, 226, 226);
+        private static readonly Brush HdrBadChipFg = CreateNavBrush(153, 27, 27);
+        private static readonly Brush HdrBadChipBorder = CreateNavBrush(252, 165, 165);
+        private static readonly Brush HdrManualChipBg = CreateNavBrush(254, 243, 199);
+        private static readonly Brush HdrManualChipFg = CreateNavBrush(146, 64, 14);
+        private static readonly Brush HdrManualChipBorder = CreateNavBrush(252, 211, 77);
+        private static readonly Brush HdrErrorBgBrush = CreateNavBrush(254, 226, 226);
+        private static readonly Brush HdrOkBgBrush = CreateNavBrush(240, 253, 244);
+        private static readonly Brush HdrErrorBorderBrush = CreateNavBrush(220, 38, 38);
+        private static readonly Brush HdrOkBorderBrush = CreateNavBrush(134, 239, 172);
+        private static readonly Brush HdrTextRedBrush = CreateNavBrush(153, 27, 27);
+        private static readonly Brush HdrTextGreenBrush = CreateNavBrush(22, 101, 52);
 
         private static Brush CreateNavBrush(byte r, byte g, byte b)
         {
-            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            return CreateNavBrush(r, g, b, 255);
+        }
+
+        private static Brush CreateNavBrush(byte r, byte g, byte b, byte a)
+        {
+            var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
             brush.Freeze();
             return brush;
         }
@@ -76,10 +95,13 @@ namespace Conv_TF_UI
         PLC plc = new PLC();
         //
         private int Flag_Er = 0;
+        private bool _plcWasConnected = true;
         private bool flag_Send_QR1 = false;
         private bool flag_Send_QR2 = false;
         private bool _isWindowMaximized = false;
         private Rect _normalBounds;
+        private bool _marqueeActive;
+        private string _marqueeText;
 
         private void Minimize_Click(object sender, RoutedEventArgs e)
         {
@@ -153,7 +175,7 @@ namespace Conv_TF_UI
                 Top = _normalBounds.Top;
                 Width = _normalBounds.Width;
                 Height = _normalBounds.Height;
-                bt_WinMaximize.Content = "□";
+                bt_WinMaximize.Content = "\uE922";
                 bt_WinMaximize.ToolTip = "Phóng to";
                 return;
             }
@@ -165,7 +187,7 @@ namespace Conv_TF_UI
             Width = workArea.Width;
             Height = workArea.Height;
             _isWindowMaximized = true;
-            bt_WinMaximize.Content = "❐";
+            bt_WinMaximize.Content = "\uE923";
             bt_WinMaximize.ToolTip = "Thu nhỏ xuống";
         }
         public MainWindow()
@@ -190,7 +212,8 @@ namespace Conv_TF_UI
             Common.Init();
             plc.Start();
             //
-            ShowScreen(GetAutoScreen(), bt_Auto);
+            // Mặc định vào màn Tự Động khi mở app; từ đây bấm HOME để sang màn khác.
+            ShowScreen(GetAutoScreen());
             //
             Ur_1_Thread.Start();
             Ur_2_Thread.Start();
@@ -679,6 +702,23 @@ namespace Conv_TF_UI
         {
             while (!stopThread)
             {
+                bool plcOn = PLC.Isconnect;
+
+                // Chỉ ghi lịch sử một lần mỗi lần mất kết nối PLC (không ghi lặp mỗi vòng poll).
+                if (!plcOn)
+                {
+                    if (_plcWasConnected)
+                    {
+                        _plcWasConnected = false;
+                        string plcLostTime = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+                        AppDatabase.AddErrorHistory("Mất kết nối PLC", plcLostTime);
+                    }
+                }
+                else
+                {
+                    _plcWasConnected = true;
+                }
+
                 if (IPLC.List_Error > 0)
                 {
                     Flag_Er++;
@@ -695,26 +735,18 @@ namespace Conv_TF_UI
                     Flag_Er = 0;
                 }
                 
-                bool resetError = IPLC.Reset_Error;
                 string dayNow = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
-                string modeText = IPLC.S_AM ? "Tự Động" : "Bằng Tay";
-                bool plcOn = PLC.Isconnect;
-                bool ur1On = Ur1_Connected;
-                bool ur2On = Ur2_Connected;
-                bool qr1On = isSerialPort1Initialized;
-                bool qr2On = isSerialPort2Initialized;
-                bool serverOn = ConnectSocket;
                 bool autoMode = IPLC.S_AM;
                 bool isError = !plcOn || IPLC.List_Error > 0;
                 string errorText;
                 if (!plcOn)
                 {
-                    errorText = "Mất Kết Nối PLC  " + dayNow;
+                    errorText = "Mất kết nối PLC";
                 }
                 else if (IPLC.List_Error > 0)
                 {
                     string content = (AppDatabase.GetErrorContent(IPLC.List_Error) ?? "").Replace("\r", "").Replace("\n", "");
-                    errorText = content + "  " + dayNow;
+                    errorText = content;
                 }
                 else
                 {
@@ -723,42 +755,116 @@ namespace Conv_TF_UI
 
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    Ud.bt_Blue(bt_Reset, resetError, false);
                     if (!Equals(lb_DayNow.Content, dayNow)) lb_DayNow.Content = dayNow;
-                    if (!Equals(lb_S_AM.Content, modeText)) lb_S_AM.Content = modeText;
-                    UpdateHeaderStatus(plcOn, ur1On, ur2On, qr1On, qr2On, serverOn, autoMode, isError, errorText);
+                    UpdateHeaderStatus(autoMode, isError, errorText);
                 }));
                 
                 Thread.Sleep(500);
 
             }
         }
-        private void UpdateHeaderStatus(bool plcOn, bool ur1On, bool ur2On, bool qr1On, bool qr2On, bool serverOn, bool autoMode, bool isError, string errorText)
+        private void UpdateHeaderStatus(bool autoMode, bool isError, string errorText)
         {
-            SetHeaderChip(bd_Plc, tb_Plc, "PLC", plcOn);
-            SetHeaderChip(bd_Ur1, tb_Ur1, "UR1", ur1On);
-            SetHeaderChip(bd_Ur2, tb_Ur2, "UR2", ur2On);
-            SetHeaderChip(bd_Qr1, tb_Qr1, "QR1", qr1On);
-            SetHeaderChip(bd_Qr2, tb_Qr2, "QR2", qr2On);
-            SetHeaderChip(bd_Server, tb_Server, "Server", serverOn);
-
-            Brush modeBrush = autoMode ? HdrOkBrush : HdrManualBrush;
-            if (!ReferenceEquals(bd_Mode.Background, modeBrush)) bd_Mode.Background = modeBrush;
-            string modeLabel = "Chế độ: " + (autoMode ? "TỰ ĐỘNG" : "BẰNG TAY");
+            Brush modeBg = autoMode ? HdrOkChipBg : HdrManualChipBg;
+            Brush modeFg = autoMode ? HdrOkChipFg : HdrManualChipFg;
+            Brush modeBorder = autoMode ? HdrOkChipBorder : HdrManualChipBorder;
+            if (!ReferenceEquals(bd_Mode.Background, modeBg)) bd_Mode.Background = modeBg;
+            if (!ReferenceEquals(bd_Mode.BorderBrush, modeBorder)) bd_Mode.BorderBrush = modeBorder;
+            if (!ReferenceEquals(tb_Mode.Foreground, modeFg)) tb_Mode.Foreground = modeFg;
+            string modeLabel = autoMode ? "TỰ ĐỘNG" : "BẰNG TAY";
             if (tb_Mode.Text != modeLabel) tb_Mode.Text = modeLabel;
 
             Brush errorBg = isError ? HdrErrorBgBrush : HdrOkBgBrush;
             if (!ReferenceEquals(bd_Error_Status.Background, errorBg)) bd_Error_Status.Background = errorBg;
+            Brush errorBorder = isError ? HdrErrorBorderBrush : HdrOkBorderBrush;
+            if (!ReferenceEquals(bd_Error_Status.BorderBrush, errorBorder)) bd_Error_Status.BorderBrush = errorBorder;
             Brush errorFg = isError ? HdrTextRedBrush : HdrTextGreenBrush;
             if (!ReferenceEquals(lb_Error_Status.Foreground, errorFg)) lb_Error_Status.Foreground = errorFg;
-            if (!Equals(lb_Error_Status.Content, errorText)) lb_Error_Status.Content = errorText;
+            UpdateErrorBannerText(isError, errorText);
         }
 
-        private static void SetHeaderChip(Border border, TextBlock text, string name, bool ok)
+        private void UpdateErrorBannerText(bool isError, string errorText)
         {
-            Brush background = ok ? HdrOkBrush : HdrBadBrush;
-            if (!ReferenceEquals(border.Background, background)) border.Background = background;
-            if (text.Text != name) text.Text = name;
+            bool textChanged = !Equals(lb_Error_Status.Content, errorText);
+            if (textChanged)
+            {
+                lb_Error_Status.Content = errorText;
+                lb_Error_Status.ToolTip = errorText;
+            }
+
+            if (isError)
+            {
+                if (!_marqueeActive || textChanged)
+                {
+                    StartErrorMarquee(errorText);
+                }
+            }
+            else if (_marqueeActive || textChanged)
+            {
+                StopErrorMarquee();
+            }
+        }
+
+        private void StartErrorMarquee(string text)
+        {
+            double hostWidth = ErrorMarqueeHost.ActualWidth;
+            if (hostWidth <= 0)
+            {
+                hostWidth = bd_Error_Status.ActualWidth - 2;
+            }
+            if (hostWidth <= 0)
+            {
+                _marqueeActive = false;
+                return;
+            }
+
+            tt_ErrorStatus.BeginAnimation(TranslateTransform.XProperty, null);
+            lb_Error_Status.HorizontalAlignment = HorizontalAlignment.Left;
+            lb_Error_Status.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            double textWidth = Math.Max(1, lb_Error_Status.DesiredSize.Width);
+            double distance = hostWidth + textWidth + 20;
+            double seconds = Math.Max(4, distance / 90.0);
+
+            var animation = new DoubleAnimation
+            {
+                From = hostWidth,
+                To = -textWidth - 10,
+                Duration = TimeSpan.FromSeconds(seconds),
+                RepeatBehavior = RepeatBehavior.Forever
+            };
+            tt_ErrorStatus.BeginAnimation(TranslateTransform.XProperty, animation);
+            _marqueeActive = true;
+            _marqueeText = text;
+        }
+
+        private void StopErrorMarquee()
+        {
+            tt_ErrorStatus.BeginAnimation(TranslateTransform.XProperty, null);
+            tt_ErrorStatus.X = 0;
+            lb_Error_Status.HorizontalAlignment = HorizontalAlignment.Center;
+            _marqueeActive = false;
+            _marqueeText = null;
+        }
+
+        private Home_Screen GetHomeScreen()
+        {
+            if (_homeScreen != null)
+            {
+                return _homeScreen;
+            }
+
+            _homeScreen = new Home_Screen();
+            _homeScreen.AutoRequested += (sender, args) => ShowScreen(GetAutoScreen());
+            _homeScreen.ManualRequested += (sender, args) => ShowScreen(GetManualScreen());
+            _homeScreen.GpioRequested += (sender, args) => ShowScreen(GetGpioScreen());
+            _homeScreen.HistoryRequested += (sender, args) => ShowScreen(GetHistoryScreen());
+            _homeScreen.SettingRequested += (sender, args) => ShowScreen(GetSettingScreen());
+            return _homeScreen;
+        }
+
+        private void Home_Click(object sender, RoutedEventArgs e)
+        {
+            ShowScreen(GetHomeScreen());
         }
 
         private Auto_Screen GetAutoScreen()
@@ -786,16 +892,24 @@ namespace Conv_TF_UI
             return _gpioScreen ??= new GPIO();
         }
 
-        private void ShowScreen(UserControl screen, Button activeButton)
+        private void ShowScreen(UserControl screen)
         {
-            Button[] navButtons = { bt_Auto, bt_Manu, bt_Setting, bt_History, bt_GPIO };
-            foreach (Button button in navButtons)
+            // Nút HOME trên header: đang ở Home thì tô nhấn mạnh, ở màn con thì là nút quay về.
+            bool homeActive = ReferenceEquals(screen, _homeScreen);
+            Brush homeBackground = homeActive ? NavActiveBrush : NavInactiveBrush;
+            Brush homeForeground = homeActive ? NavActiveForeground : NavInactiveForeground;
+            Brush homeBorder = homeActive ? NavActiveBorderBrush : NavInactiveBorderBrush;
+            if (!ReferenceEquals(bt_Home.Background, homeBackground))
             {
-                Brush brush = ReferenceEquals(button, activeButton) ? NavActiveBrush : NavInactiveBrush;
-                if (!ReferenceEquals(button.Background, brush))
-                {
-                    button.Background = brush;
-                }
+                bt_Home.Background = homeBackground;
+            }
+            if (!ReferenceEquals(bt_Home.Foreground, homeForeground))
+            {
+                bt_Home.Foreground = homeForeground;
+            }
+            if (!ReferenceEquals(bt_Home.BorderBrush, homeBorder))
+            {
+                bt_Home.BorderBrush = homeBorder;
             }
 
             if (ReferenceEquals(_currentScreen, screen) && Pannel_Monitor.Children.Contains(screen))
@@ -809,15 +923,12 @@ namespace Conv_TF_UI
             Pannel_Monitor.Children.Add(screen);
         }
 
-        private void Auto_Click(object sender, RoutedEventArgs e)
-        {
-            ShowScreen(GetAutoScreen(), bt_Auto);
-        }
-        private void Manual_Click(object sender, RoutedEventArgs e)
-        {
-            ShowScreen(GetManualScreen(), bt_Manu);
-        }
         private void Reset_Click(object sender, RoutedEventArgs e)
+        {
+            ResetError();
+        }
+
+        private void ResetError()
         {
             var data = new Dictionary<string, object>
                         {
@@ -825,23 +936,6 @@ namespace Conv_TF_UI
                         };
             string jsonData = JsonConvert.SerializeObject(data);
             plc.Write(jsonData);
-        }
-        private void History_Click(object sender, RoutedEventArgs e)
-        {
-            ShowScreen(GetHistoryScreen(), bt_History);
-        }
-        private void Setting_Click(object sender, RoutedEventArgs e)
-        {
-            ShowScreen(GetSettingScreen(), bt_Setting);
-        }
-        private void GPIO_Click(object sender, RoutedEventArgs e)
-        {
-            ShowScreen(GetGpioScreen(), bt_GPIO);
-        }
-
-        private void bt_Quit_Click(object sender, RoutedEventArgs e)
-        {
-            Application.Current.Shutdown();
         }
     }
 }

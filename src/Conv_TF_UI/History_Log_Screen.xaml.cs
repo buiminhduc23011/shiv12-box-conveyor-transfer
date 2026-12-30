@@ -11,7 +11,6 @@ namespace Conv_TF_UI
     /// <summary>
     /// Interaction logic for History_Log_Screen.xaml
     /// </summary>
-    /// 
     public class Items_Error_ReFill
     {
         public string Content_ { get; set; }
@@ -19,6 +18,10 @@ namespace Conv_TF_UI
     }
     public partial class History_Log_Screen : UserControl
     {
+        private const int PageSize = 8;
+        private const int MaxRecords = 5000;
+        private readonly List<Items_Error> _allItems = new List<Items_Error>();
+        private int _pageIndex;
         private int _loadVersion;
         private bool _subscribed;
 
@@ -68,29 +71,99 @@ namespace Conv_TF_UI
             int version = Interlocked.Increment(ref _loadVersion);
             try
             {
-                List<ErrorHistoryRecord> history = await Task.Run(() => AppDatabase.GetErrorHistory(1000))
+                List<ErrorHistoryRecord> history = await Task.Run(() => AppDatabase.GetErrorHistory(MaxRecords))
                     .ConfigureAwait(true);
                 if (version != Volatile.Read(ref _loadVersion))
                 {
                     return;
                 }
 
-                var items = new List<Items_Error>(history.Count);
+                _allItems.Clear();
                 int index = 1;
                 foreach (ErrorHistoryRecord record in history)
                 {
-                    items.Add(new Items_Error
+                    _allItems.Add(new Items_Error
                     {
                         STT = index,
-                        Content_ = record.Content_,
+                        Content_ = NormalizeContent(record.Content_),
                         Time = record.Time
                     });
                     index++;
                 }
-                List_Error.ItemsSource = items;
+
+                ShowPage();
             }
             catch
             {
+            }
+        }
+
+        private static string NormalizeContent(string content)
+        {
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                return "(Không có nội dung)";
+            }
+
+            string text = content.Replace("\r", " ").Replace("\n", " ").Trim();
+            while (text.Contains("  "))
+            {
+                text = text.Replace("  ", " ");
+            }
+
+            if (string.Equals(text, "Mất Kết Nối PLC", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(text, "Mất kết nối PLC", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Mất kết nối PLC";
+            }
+
+            return text;
+        }
+
+        private void ShowPage()
+        {
+            int totalItems = _allItems.Count;
+            int totalPages = Math.Max(1, (totalItems + PageSize - 1) / PageSize);
+            if (_pageIndex >= totalPages)
+            {
+                _pageIndex = totalPages - 1;
+            }
+            if (_pageIndex < 0)
+            {
+                _pageIndex = 0;
+            }
+
+            var pageItems = new List<Items_Error>(PageSize);
+            int start = _pageIndex * PageSize;
+            int end = Math.Min(start + PageSize, totalItems);
+            for (int i = start; i < end; i++)
+            {
+                pageItems.Add(_allItems[i]);
+            }
+
+            List_Error.ItemsSource = pageItems;
+            tb_Empty.Visibility = totalItems == 0 ? Visibility.Visible : Visibility.Collapsed;
+            tb_PageInfo.Text = "Trang " + (_pageIndex + 1) + " / " + totalPages + "  ·  " + totalItems + " bản ghi";
+            bt_PrevPage.IsEnabled = _pageIndex > 0;
+            bt_NextPage.IsEnabled = _pageIndex < totalPages - 1;
+        }
+
+        private void PrevPage_Click(object sender, RoutedEventArgs e)
+        {
+            if (_pageIndex > 0)
+            {
+                _pageIndex--;
+                ShowPage();
+            }
+        }
+
+        private void NextPage_Click(object sender, RoutedEventArgs e)
+        {
+            int totalPages = Math.Max(1, (_allItems.Count + PageSize - 1) / PageSize);
+            if (_pageIndex < totalPages - 1)
+            {
+                _pageIndex++;
+                ShowPage();
             }
         }
     }

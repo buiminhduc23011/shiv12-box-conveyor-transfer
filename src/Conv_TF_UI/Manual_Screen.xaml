@@ -5,22 +5,25 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:Conv_TF_UI"
              mc:Ignorable="d"
-             d:DesignHeight="490"
-             d:DesignWidth="880">
+             d:DesignHeight="424"
+             d:DesignWidth="1004">
     <Grid>
-        <Grid Margin="0,10,0,0">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                <Button Content="Cụm 1" x:Name="bt_Cum1" Width="270"
-Height="40" Margin="15,0,0,0" Click="bt_Cum1_Click"
-/>
-                <Button Content="Cụm 2" x:Name="bt_Cum2" Width="270"
-Height="40" Margin="20,0,0,0" Click="bt_Cum2_Click"
-/>
-                <Button Content="Cụm Hoàn Thành" x:Name="bt_CumHoanThanh" Width="270" 
-Height="40" Margin="20,0,0,0" Click="bt_CumHoanThanh_Click"
-/>
-            </StackPanel>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="bt_Cum1" Grid.Column="0" Style="{StaticResource SegmentButton}" Content="Cụm 1" Height="42" Margin="0,0,4,0" Click="bt_Cum1_Click" />
+            <Button x:Name="bt_Cum2" Grid.Column="1" Style="{StaticResource SegmentButton}" Content="Cụm 2" Height="42" Margin="4,0,4,0" Click="bt_Cum2_Click" />
+            <Button x:Name="bt_CumHoanThanh" Grid.Column="2" Style="{StaticResource SegmentButton}" Content="Cụm Hoàn Thành" Height="42" Margin="4,0,0,0" Click="bt_CumHoanThanh_Click" />
         </Grid>
-        <StackPanel x:Name="Manual_Monitor" HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+        <Grid x:Name="Manual_Monitor" Grid.Row="1" Margin="0,8,0,0" />
     </Grid>
 </UserControl>

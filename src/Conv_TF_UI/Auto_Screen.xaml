@@ -1,134 +1,272 @@
-<UserControl x:Class="Conv_TF_UI.Auto_Screen" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:local="clr-namespace:Conv_TF_UI" mc:Ignorable="d" d:DesignHeight="490" d:DesignWidth="880">
+<UserControl x:Class="Conv_TF_UI.Auto_Screen"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:Conv_TF_UI"
+             mc:Ignorable="d"
+             d:DesignHeight="480"
+             d:DesignWidth="1004">
     <Grid>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-            <!-- ================= CỤM 1 ================= -->
-            <Border Grid.Column="0" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="2" Padding="10,8" Margin="0,0,3,0">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+        <!-- ================= CỤM 1 ================= -->
+        <Border Grid.Column="0" Style="{StaticResource PanelCard}" Padding="10,10,10,8" Margin="0,0,5,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="30" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="134" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Height="28">
-                        <TextBlock Text="CỤM 1" FontSize="19" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
-                        <TextBlock x:Name="tb_Count1" Text="0 thùng" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                    </Grid>
-
-                    <!-- Có thùng / không có thùng -->
-                    <Grid Grid.Row="1" Margin="0,8,0,8">
-                        <Rectangle x:Name="rect_Box1" Width="170" Height="108" RadiusX="2" RadiusY="2" Fill="#F1F5F9" Stroke="#CBD5E1" StrokeThickness="2" StrokeDashArray="4 3" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        <TextBlock x:Name="tb_Box1" Text="KHÔNG CÓ THÙNG" Foreground="#94A3B8" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Grid>
-
-                    <!-- 4 badge giao tiếp với UR -->
-                    <UniformGrid Grid.Row="2" Rows="2" Columns="2" Height="116">
-                        <Border x:Name="bd_UrConn1" Background="#9CA8B4" CornerRadius="2" Margin="0,0,4,4" Padding="8,6">
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="KẾT NỐI UR" Foreground="#F1F5F9" FontSize="10" FontWeight="Bold" />
-                                <TextBlock x:Name="tb_UrConn1" Text="--" Foreground="White" FontSize="14" FontWeight="Bold" />
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="bd_Allow1" Background="#9CA8B4" CornerRadius="2" Margin="4,0,0,4" Padding="8,6">
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="PLC CHO PHÉP UR" Foreground="#F1F5F9" FontSize="10" FontWeight="Bold" />
-                                <TextBlock x:Name="tb_Allow1" Text="--" Foreground="White" FontSize="14" FontWeight="Bold" />
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="bd_Req1" Background="#9CA8B4" CornerRadius="2" Margin="0,4,4,0" Padding="8,6">
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="UR YÊU CẦU" Foreground="#F1F5F9" FontSize="10" FontWeight="Bold" />
-                                <TextBlock x:Name="tb_Req1" Text="--" Foreground="White" FontSize="14" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="bd_Home1" Background="#9CA8B4" CornerRadius="2" Margin="4,4,0,0" Padding="8,6">
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="VỀ GỐC" Foreground="#F1F5F9" FontSize="10" FontWeight="Bold" />
-                                <TextBlock x:Name="tb_Home1" Text="--" Foreground="White" FontSize="14" FontWeight="Bold" />
-                            </StackPanel>
-                        </Border>
-                    </UniformGrid>
-
-                    <Grid Grid.Row="3" Height="34" Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Mã:" FontSize="12" FontWeight="Bold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,5,0" />
-                        <TextBox x:Name="txb_Qr1" Grid.Column="1" Height="28" IsReadOnly="True" FontSize="13" FontWeight="Bold" Foreground="#0F172A" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" TextChanged="txb_Qr1_TextChanged" />
-                        <Button x:Name="bt_Origin_Cum1" Grid.Column="2" Content="Về gốc" Width="82" Height="28" Padding="0" FontSize="11" FontWeight="Bold" Margin="5,0,0,0" Click="bt_Origin_Cum1_Click" />
-                    </Grid>
+                <Grid Grid.Row="0">
+                    <TextBlock Text="CỤM 1" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="10,3">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="CHẾ ĐỘ HÀNG:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="tb_LineMode1" Text="--" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
-            </Border>
 
-            <!-- ================= CỤM 2 ================= -->
-            <Border Grid.Column="1" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="2" Padding="10,8" Margin="3,0,0,0">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                <Border Grid.Row="1" Height="1" Background="{StaticResource DividerBrush}" Margin="0,6,0,6" />
 
-                    <Grid Grid.Row="0" Height="28">
-                        <TextBlock Text="CỤM 2" FontSize="19" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
-                        <TextBlock x:Name="tb_Count2" Text="0 thùng" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                    </Grid>
-
-                    <!-- Có thùng / không có thùng -->
-                    <Grid Grid.Row="1" Margin="0,8,0,8">
-                        <Rectangle x:Name="rect_Box2" Width="170" Height="108" RadiusX="2" RadiusY="2" Fill="#F1F5F9" Stroke="#CBD5E1" StrokeThickness="2" StrokeDashArray="4 3" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        <TextBlock x:Name="tb_Box2" Text="KHÔNG CÓ THÙNG" Foreground="#94A3B8" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Grid>
-
-                    <!-- 4 badge giao tiếp với UR -->
-                    <UniformGrid Grid.Row="2" Rows="2" Columns="2" Height="116">
-                        <Border x:Name="bd_UrConn2" Background="#9CA8B4" CornerRadius="2" Margin="0,0,4,4" Padding="8,6">
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="KẾT NỐI UR" Foreground="#F1F5F9" FontSize="10" FontWeight="Bold" />
-                                <TextBlock x:Name="tb_UrConn2" Text="--" Foreground="White" FontSize="14" FontWeight="Bold" />
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="bd_Allow2" Background="#9CA8B4" CornerRadius="2" Margin="4,0,0,4" Padding="8,6">
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="PLC CHO PHÉP UR" Foreground="#F1F5F9" FontSize="10" FontWeight="Bold" />
-                                <TextBlock x:Name="tb_Allow2" Text="--" Foreground="White" FontSize="14" FontWeight="Bold" />
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="bd_Req2" Background="#9CA8B4" CornerRadius="2" Margin="0,4,4,0" Padding="8,6">
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="UR YÊU CẦU" Foreground="#F1F5F9" FontSize="10" FontWeight="Bold" />
-                                <TextBlock x:Name="tb_Req2" Text="--" Foreground="White" FontSize="14" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="bd_Home2" Background="#9CA8B4" CornerRadius="2" Margin="4,4,0,0" Padding="8,6">
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="VỀ GỐC" Foreground="#F1F5F9" FontSize="10" FontWeight="Bold" />
-                                <TextBlock x:Name="tb_Home2" Text="--" Foreground="White" FontSize="14" FontWeight="Bold" />
-                            </StackPanel>
-                        </Border>
-                    </UniformGrid>
-
-                    <Grid Grid.Row="3" Height="34" Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Mã:" FontSize="12" FontWeight="Bold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,5,0" />
-                        <TextBox x:Name="txb_Qr2" Grid.Column="1" Height="28" IsReadOnly="True" FontSize="13" FontWeight="Bold" Foreground="#0F172A" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" TextChanged="txb_Qr2_TextChanged" />
-                        <Button x:Name="bt_Origin_Cum2" Grid.Column="2" Content="Về gốc" Width="82" Height="28" Padding="0" FontSize="11" FontWeight="Bold" Margin="5,0,0,0" Click="bt_Origin_Cum2_Click" />
-                    </Grid>
+                <Grid Grid.Row="2" Height="40" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="QR HIỆN TẠI:" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox x:Name="txb_Qr1"
+                             Grid.Column="1"
+                             Height="40"
+                             IsReadOnly="True"
+                             FontFamily="Consolas"
+                             FontSize="18"
+                             FontWeight="Bold"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             Background="{StaticResource CardSubtleBrush}"
+                             BorderBrush="{StaticResource BorderStrongBrush}"
+                             BorderThickness="1"
+                             TextAlignment="Center"
+                             VerticalContentAlignment="Center"
+                             TextChanged="txb_Qr1_TextChanged" />
                 </Grid>
-            </Border>
-        </Grid>
+
+                <!-- 4 badge giao tiếp với UR: nền trung tính, màu nằm ở vạch trạng thái bên trái -->
+                <UniformGrid Grid.Row="3" Rows="2" Columns="2" Height="134">
+                    <Border x:Name="bd_UrConn1" Style="{StaticResource StatusTile}" Margin="0,0,3,3">
+                        <Grid>
+                            <Border x:Name="ac_UrConn1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
+                                <TextBlock Text="KẾT NỐI UR" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="tb_UrConn1" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="bd_Allow1" Style="{StaticResource StatusTile}" Margin="3,0,0,3">
+                        <Grid>
+                            <Border x:Name="ac_Allow1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
+                                <TextBlock Text="PLC SẴN SÀNG" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="tb_Allow1" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="bd_Req1" Style="{StaticResource StatusTile}" Margin="0,3,3,0">
+                        <Grid>
+                            <Border x:Name="ac_Req1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
+                                <TextBlock Text="UR YÊU CẦU" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="tb_Req1" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="bd_Home1" Style="{StaticResource StatusTile}" Margin="3,3,0,0">
+                        <Grid>
+                            <Border x:Name="ac_Home1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
+                                <TextBlock Text="TRẠNG THÁI VỀ GỐC" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="tb_Home1" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Thông tin có ích: danh sách thùng vừa quét gần đây -->
+                <Border Grid.Row="4" Style="{StaticResource StatusTile}" Margin="0,8,0,0" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="32" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" CornerRadius="2,2,0,0">
+                            <TextBlock Text="THÙNG GẦN ĐÂY" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </Border>
+                        <Grid Grid.Row="1">
+                            <ItemsControl x:Name="ic_Recent1" Margin="10,4">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding BoxID}" FontFamily="Consolas" FontSize="15.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Time}" FontFamily="Consolas" FontSize="14.5" Foreground="{StaticResource TextMutedBrush}" Margin="8,0,0,0" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="tb_RecentEmpty1" Text="Chưa có dữ liệu thùng" FontSize="14.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <Button x:Name="bt_Origin_Cum1"
+                        Grid.Row="5"
+                        Style="{StaticResource PrimaryButton}"
+                        Content="VỀ GỐC"
+                        Height="56"
+                        Margin="0,8,0,0"
+                        Padding="0"
+                        FontSize="20"
+                        Click="bt_Origin_Cum1_Click" />
+            </Grid>
+        </Border>
+
+        <!-- ================= CỤM 2 ================= -->
+        <Border Grid.Column="1" Style="{StaticResource PanelCard}" Padding="10,10,10,8" Margin="5,0,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="30" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="134" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <TextBlock Text="CỤM 2" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="10,3">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="CHẾ ĐỘ HÀNG:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="tb_LineMode2" Text="--" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Grid.Row="1" Height="1" Background="{StaticResource DividerBrush}" Margin="0,6,0,6" />
+
+                <Grid Grid.Row="2" Height="40" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="QR HIỆN TẠI:" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox x:Name="txb_Qr2"
+                             Grid.Column="1"
+                             Height="40"
+                             IsReadOnly="True"
+                             FontFamily="Consolas"
+                             FontSize="18"
+                             FontWeight="Bold"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             Background="{StaticResource CardSubtleBrush}"
+                             BorderBrush="{StaticResource BorderStrongBrush}"
+                             BorderThickness="1"
+                             TextAlignment="Center"
+                             VerticalContentAlignment="Center"
+                             TextChanged="txb_Qr2_TextChanged" />
+                </Grid>
+
+                <!-- 4 badge giao tiếp với UR -->
+                <UniformGrid Grid.Row="3" Rows="2" Columns="2" Height="134">
+                    <Border x:Name="bd_UrConn2" Style="{StaticResource StatusTile}" Margin="0,0,3,3">
+                        <Grid>
+                            <Border x:Name="ac_UrConn2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
+                                <TextBlock Text="KẾT NỐI UR" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="tb_UrConn2" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="bd_Allow2" Style="{StaticResource StatusTile}" Margin="3,0,0,3">
+                        <Grid>
+                            <Border x:Name="ac_Allow2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
+                                <TextBlock Text="PLC SẴN SÀNG" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="tb_Allow2" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="bd_Req2" Style="{StaticResource StatusTile}" Margin="0,3,3,0">
+                        <Grid>
+                            <Border x:Name="ac_Req2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
+                                <TextBlock Text="UR YÊU CẦU" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="tb_Req2" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="bd_Home2" Style="{StaticResource StatusTile}" Margin="3,3,0,0">
+                        <Grid>
+                            <Border x:Name="ac_Home2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
+                                <TextBlock Text="TRẠNG THÁI VỀ GỐC" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="tb_Home2" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Thông tin có ích: danh sách thùng vừa quét gần đây -->
+                <Border Grid.Row="4" Style="{StaticResource StatusTile}" Margin="0,8,0,0" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="32" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" CornerRadius="2,2,0,0">
+                            <TextBlock Text="THÙNG GẦN ĐÂY" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </Border>
+                        <Grid Grid.Row="1">
+                            <ItemsControl x:Name="ic_Recent2" Margin="10,4">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding BoxID}" FontFamily="Consolas" FontSize="15.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Time}" FontFamily="Consolas" FontSize="14.5" Foreground="{StaticResource TextMutedBrush}" Margin="8,0,0,0" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="tb_RecentEmpty2" Text="Chưa có dữ liệu thùng" FontSize="14.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <Button x:Name="bt_Origin_Cum2"
+                        Grid.Row="5"
+                        Style="{StaticResource PrimaryButton}"
+                        Content="VỀ GỐC"
+                        Height="56"
+                        Margin="0,8,0,0"
+                        Padding="0"
+                        FontSize="20"
+                        Click="bt_Origin_Cum2_Click" />
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>
