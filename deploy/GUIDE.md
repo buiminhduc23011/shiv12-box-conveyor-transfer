@@ -32,6 +32,11 @@ File cài đặt được tạo tại:
 deploy\Output\Conv_TF_UI_Setup_v1.0.0.0.exe
 ```
 
+## Tăng version
+
+Sửa `<Version>` (và `AssemblyVersion`/`FileVersion` nếu cần) trong `Directory.Build.props`
+ở thư mục gốc repository. Tên file cài đặt sẽ tự lấy theo version của `Conv_TF_UI.exe`.
+
 ## Cài đặt
 
 Chạy file `.exe` và làm theo hướng dẫn. Bộ cài sẽ:
