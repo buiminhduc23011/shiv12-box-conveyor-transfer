@@ -1,7 +1,7 @@
 #define MyAppName "Box Conveyor Transfer UI"
 #define MyAppExeName "Conv_TF_UI.exe"
 #define RepoRoot AddBackslash(SourcePath) + ".."
-#define ProjectPath AddBackslash(RepoRoot) + "Conv_TF_UI\\Robot_3_Axis_UI\\Conveyer_UI.csproj"
+#define ProjectPath AddBackslash(RepoRoot) + "src\\Conv_TF_UI\\Conv_TF_UI.csproj"
 #define BuildWorkingDir RepoRoot
 #define BuildParams "publish """ + ProjectPath + """ -c Release -f net8.0-windows --self-contained true -r win-x64"
 #define BuildExitCode Exec("dotnet", BuildParams, BuildWorkingDir, 1)
@@ -11,13 +11,13 @@
   #error "dotnet publish failed with exit code " + Str(BuildExitCode)
 #endif
 
-#define MyAppSourceDir "..\Conv_TF_UI\Robot_3_Axis_UI\bin\Release\net8.0-windows\win-x64\publish"
+#define MyAppSourceDir "..\src\Conv_TF_UI\bin\Release\net8.0-windows\win-x64\publish"
 #define MyAppExePath MyAppSourceDir + "\" + MyAppExeName
 #ifndef MyAppVersion
   #define MyAppVersion GetVersionNumbersString(MyAppExePath)
 #endif
 
-#define MyAppIcon "..\Conv_TF_UI\Robot_3_Axis_UI\Image\Logo.ico"
+#define MyAppIcon "..\src\Conv_TF_UI\Image\Logo.ico"
 
 [Setup]
 AppId={{B5D0F99A-7E8A-4D5A-9C35-2FA8C8A4D112}

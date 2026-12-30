@@ -22,7 +22,7 @@ Hoặc mở `deploy\ScriptSetupApp_UsingInno.iss` bằng **Inno Setup Compiler**
 
 Script sẽ tự:
 
-1. Chạy `dotnet publish` cho `Conv_TF_UI\Robot_3_Axis_UI\Conveyer_UI.csproj` ở cấu hình `Release`,
+1. Chạy `dotnet publish` cho `src\Conv_TF_UI\Conv_TF_UI.csproj` ở cấu hình `Release`,
    self-contained `win-x64` (máy đích không cần cài .NET 8).
 2. Đóng gói toàn bộ thư mục publish thành file cài đặt.
 
