@@ -3,41 +3,41 @@
 
     <!-- ==================== BẢNG MÀU CÔNG NGHIỆP ==================== -->
     <!-- Nền sáng xám thép cho title bar / header / sidebar -->
-    <SolidColorBrush x:Key="ChromeDarkBrush" Color="#ECEFF1" />
+    <SolidColorBrush x:Key="ChromeDarkBrush" Color="#E8EDF1" />
     <SolidColorBrush x:Key="HeaderDarkBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="SidebarBrush" Color="#F1F3F4" />
-    <SolidColorBrush x:Key="HeaderBorderBrush" Color="#D8DDE0" />
-    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#E8ECEE" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="#EDF1F4" />
+    <SolidColorBrush x:Key="HeaderBorderBrush" Color="#C4CFD8" />
+    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#E2E8ED" />
 
-    <!-- Tông sáng, xám nhạt gần trắng: trầm nhưng không tối -->
-    <SolidColorBrush x:Key="CanvasBrush" Color="#EDF1F4" />
+    <!-- Tông sáng nhưng đủ tương phản: nền xám thép nhẹ, thẻ trắng rõ ràng -->
+    <SolidColorBrush x:Key="CanvasBrush" Color="#E7ECF1" />
     <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="CardSubtleBrush" Color="#F7F9FA" />
-    <SolidColorBrush x:Key="PanelHeaderBrush" Color="#F1F4F6" />
-    <SolidColorBrush x:Key="BorderBrush" Color="#C9D2DA" />
-    <SolidColorBrush x:Key="BorderStrongBrush" Color="#8E9CA8" />
-    <SolidColorBrush x:Key="ControlBorderBrush" Color="#AEBBC6" />
-    <SolidColorBrush x:Key="DividerBrush" Color="#DCE3E9" />
+    <SolidColorBrush x:Key="CardSubtleBrush" Color="#F5F8FA" />
+    <SolidColorBrush x:Key="PanelHeaderBrush" Color="#ECF1F5" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#B9C5D0" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#7C8D9C" />
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#8E9EAC" />
+    <SolidColorBrush x:Key="DividerBrush" Color="#D3DCE3" />
 
-    <!-- Chữ -->
-    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#16202A" />
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#344250" />
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#5A6774" />
-    <SolidColorBrush x:Key="TextOnDarkBrush" Color="#16202A" />
-    <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#5A6774" />
+    <!-- Chữ: đen ngả xanh đậm, chữ phụ đủ đậm để đọc trên màn 7 inch -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F1A24" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#1F2D3A" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#42515F" />
+    <SolidColorBrush x:Key="TextOnDarkBrush" Color="#0F1A24" />
+    <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#42515F" />
 
-    <!-- Màu nhấn thép rõ nét hơn + màu trạng thái đủ tương phản -->
-    <SolidColorBrush x:Key="AccentBrush" Color="#4F7090" />
-    <SolidColorBrush x:Key="AccentDarkBrush" Color="#3F5C77" />
-    <SolidColorBrush x:Key="AccentSoftBrush" Color="#E4EDF3" />
-    <SolidColorBrush x:Key="StatusOkBrush" Color="#3F6B50" />
-    <SolidColorBrush x:Key="StatusOkSoftBrush" Color="#EAF2EC" />
-    <SolidColorBrush x:Key="StatusBadBrush" Color="#A34F4F" />
-    <SolidColorBrush x:Key="StatusBadSoftBrush" Color="#F5EBEB" />
-    <SolidColorBrush x:Key="StatusWarnBrush" Color="#916C3F" />
-    <SolidColorBrush x:Key="StatusWarnSoftBrush" Color="#F4EFE7" />
-    <SolidColorBrush x:Key="StatusIdleBrush" Color="#586673" />
-    <SolidColorBrush x:Key="StatusIdleSoftBrush" Color="#F1F4F6" />
+    <!-- Màu nhấn thép đậm + màu trạng thái tương phản cao (~6:1 trên nền trắng) -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#345E86" />
+    <SolidColorBrush x:Key="AccentDarkBrush" Color="#274A6C" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#DCE8F2" />
+    <SolidColorBrush x:Key="StatusOkBrush" Color="#2E6B46" />
+    <SolidColorBrush x:Key="StatusOkSoftBrush" Color="#E6F1EA" />
+    <SolidColorBrush x:Key="StatusBadBrush" Color="#A12F2F" />
+    <SolidColorBrush x:Key="StatusBadSoftBrush" Color="#F6E8E8" />
+    <SolidColorBrush x:Key="StatusWarnBrush" Color="#8A5A12" />
+    <SolidColorBrush x:Key="StatusWarnSoftBrush" Color="#F5EDDF" />
+    <SolidColorBrush x:Key="StatusIdleBrush" Color="#445363" />
+    <SolidColorBrush x:Key="StatusIdleSoftBrush" Color="#EEF2F5" />
 
     <!-- ==================== NÚT BẤM PHẲNG ==================== -->
     <Style x:Key="IndustrialButton" TargetType="{x:Type Button}">
@@ -85,7 +85,7 @@
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.45" />
+                            <Setter Property="Opacity" Value="0.55" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -93,7 +93,7 @@
         </Setter>
     </Style>
 
-    <!-- Nút điều khiển trong màn Bằng Tay: cách đều, chữ vừa phải, bấm chắc tay -->
+    <!-- Nút điều khiển trong màn Bằng Tay: cách đều, chữ lớn rõ, bấm chắc tay -->
     <Style x:Key="ManualButton" TargetType="{x:Type Button}" BasedOn="{StaticResource IndustrialButton}">
         <Setter Property="FontSize" Value="16" />
         <Setter Property="Padding" Value="6,4" />
@@ -139,8 +139,8 @@
     <!-- Nút Xóa Lỗi cố định trên header: nền trắng, chữ/viền đỏ gạch trầm thay cho khối cam đặc -->
     <Style x:Key="HeaderResetButton" TargetType="{x:Type Button}" BasedOn="{StaticResource TopNavButton}">
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
-        <Setter Property="Foreground" Value="#A85A5A" />
-        <Setter Property="BorderBrush" Value="#D3BBBB" />
+        <Setter Property="Foreground" Value="#9E2B2B" />
+        <Setter Property="BorderBrush" Value="#D3A5A5" />
         <Setter Property="FontSize" Value="17" />
     </Style>
 

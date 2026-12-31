@@ -8,6 +8,7 @@
     <AssemblyTitle>Box Conveyor Transfer UI</AssemblyTitle>
     <Product>Box Conveyor Transfer UI</Product>
     <ApplicationIcon>Image\Logo.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <Platforms>AnyCPU</Platforms>

@@ -36,10 +36,10 @@ namespace Conv_TF_UI
         private int _recentVersion2;
 
         // Bảng màu công nghiệp, freeze sẵn để tick 200ms không cấp phát lại.
-        private static readonly Brush StatusOkBrush = Freeze(84, 118, 98);
-        private static readonly Brush StatusBadBrush = Freeze(168, 90, 90);
-        private static readonly Brush StatusWarnBrush = Freeze(160, 124, 80);
-        private static readonly Brush StatusIdleBrush = Freeze(100, 116, 139);
+        private static readonly Brush StatusOkBrush = Freeze(46, 107, 70);
+        private static readonly Brush StatusBadBrush = Freeze(161, 47, 47);
+        private static readonly Brush StatusWarnBrush = Freeze(138, 90, 18);
+        private static readonly Brush StatusIdleBrush = Freeze(68, 83, 99);
 
         private static Brush Freeze(byte r, byte g, byte b)
         {

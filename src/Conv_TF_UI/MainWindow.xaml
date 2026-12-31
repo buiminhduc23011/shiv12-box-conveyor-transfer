@@ -24,7 +24,7 @@
             <Setter Property="Width" Value="42" />
             <Setter Property="Height" Value="36" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#475569" />
+            <Setter Property="Foreground" Value="#33424F" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
             <Setter Property="FontSize" Value="10" />
@@ -105,7 +105,7 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Border x:Name="bd_Mode" Width="94" Height="26" Margin="0,0,10,0" Padding="0" Background="#FFFFFF" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" VerticalAlignment="Center">
-                    <TextBlock x:Name="tb_Mode" Text="--" Foreground="#475569" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock x:Name="tb_Mode" Text="--" Foreground="#1F2D3A" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <Label x:Name="lb_DayNow"
                        Content="18/05/2023 20:11:30"
@@ -166,15 +166,15 @@
                             Height="38"
                             Margin="6,0,8,0"
                             VerticalAlignment="Center"
-                            Background="#F0FDF4"
-                            BorderBrush="#86EFAC"
+                            Background="#E6F1EA"
+                            BorderBrush="#7FAE90"
                             BorderThickness="1"
                             CornerRadius="6"
                             ClipToBounds="True">
                         <Grid x:Name="ErrorMarqueeHost" ClipToBounds="True">
                             <Label x:Name="lb_Error_Status"
                                    Content="Hệ Thống Không Lỗi"
-                                   Foreground="#166534"
+                                   Foreground="#1F5C3A"
                                    FontSize="16"
                                    FontWeight="SemiBold"
                                    HorizontalAlignment="Center"

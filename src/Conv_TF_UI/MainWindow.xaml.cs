@@ -32,27 +32,27 @@ namespace Conv_TF_UI
         private UserControl _currentScreen;
 
         // Bảng màu công nghiệp nền sáng: bề mặt trung tính, màu chỉ dùng cho trạng thái.
-        private static readonly Brush NavActiveBrush = CreateNavBrush(79, 112, 144);
+        private static readonly Brush NavActiveBrush = CreateNavBrush(52, 94, 134);
         private static readonly Brush NavInactiveBrush = CreateNavBrush(255, 255, 255);
-        private static readonly Brush NavActiveBorderBrush = CreateNavBrush(63, 92, 119);
-        private static readonly Brush NavInactiveBorderBrush = CreateNavBrush(203, 213, 225);
+        private static readonly Brush NavActiveBorderBrush = CreateNavBrush(39, 74, 108);
+        private static readonly Brush NavInactiveBorderBrush = CreateNavBrush(185, 197, 208);
         private static readonly Brush NavActiveForeground = CreateNavBrush(255, 255, 255);
-        private static readonly Brush NavInactiveForeground = CreateNavBrush(51, 65, 85);
-        private static readonly Brush HdrOkChipBg = CreateNavBrush(250, 251, 250);
-        private static readonly Brush HdrOkChipFg = CreateNavBrush(84, 118, 98);
-        private static readonly Brush HdrOkChipBorder = CreateNavBrush(205, 216, 208);
-        private static readonly Brush HdrBadChipBg = CreateNavBrush(242, 230, 230);
-        private static readonly Brush HdrBadChipFg = CreateNavBrush(168, 90, 90);
-        private static readonly Brush HdrBadChipBorder = CreateNavBrush(214, 178, 178);
-        private static readonly Brush HdrManualChipBg = CreateNavBrush(250, 249, 246);
-        private static readonly Brush HdrManualChipFg = CreateNavBrush(128, 114, 96);
-        private static readonly Brush HdrManualChipBorder = CreateNavBrush(216, 210, 196);
-        private static readonly Brush HdrErrorBgBrush = CreateNavBrush(242, 230, 230);
-        private static readonly Brush HdrOkBgBrush = CreateNavBrush(233, 240, 236);
-        private static readonly Brush HdrErrorBorderBrush = CreateNavBrush(188, 120, 120);
-        private static readonly Brush HdrOkBorderBrush = CreateNavBrush(140, 168, 150);
-        private static readonly Brush HdrTextRedBrush = CreateNavBrush(168, 90, 90);
-        private static readonly Brush HdrTextGreenBrush = CreateNavBrush(84, 118, 98);
+        private static readonly Brush NavInactiveForeground = CreateNavBrush(31, 45, 58);
+        private static readonly Brush HdrOkChipBg = CreateNavBrush(230, 241, 234);
+        private static readonly Brush HdrOkChipFg = CreateNavBrush(31, 92, 58);
+        private static readonly Brush HdrOkChipBorder = CreateNavBrush(127, 174, 144);
+        private static readonly Brush HdrBadChipBg = CreateNavBrush(246, 232, 232);
+        private static readonly Brush HdrBadChipFg = CreateNavBrush(161, 47, 47);
+        private static readonly Brush HdrBadChipBorder = CreateNavBrush(211, 165, 165);
+        private static readonly Brush HdrManualChipBg = CreateNavBrush(245, 237, 223);
+        private static readonly Brush HdrManualChipFg = CreateNavBrush(122, 84, 20);
+        private static readonly Brush HdrManualChipBorder = CreateNavBrush(206, 186, 148);
+        private static readonly Brush HdrErrorBgBrush = CreateNavBrush(246, 232, 232);
+        private static readonly Brush HdrOkBgBrush = CreateNavBrush(230, 241, 234);
+        private static readonly Brush HdrErrorBorderBrush = CreateNavBrush(176, 75, 75);
+        private static readonly Brush HdrOkBorderBrush = CreateNavBrush(127, 174, 144);
+        private static readonly Brush HdrTextRedBrush = CreateNavBrush(161, 47, 47);
+        private static readonly Brush HdrTextGreenBrush = CreateNavBrush(31, 92, 58);
 
         private static Brush CreateNavBrush(byte r, byte g, byte b)
         {
