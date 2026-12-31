@@ -105,18 +105,17 @@ namespace Conv_TF_UI
         private const int MBitCount = 53;   // M600..M652
         private const int DBlockStart = 39;
         private const int DBlockCount = 62; // D39..D100 (mode, home, robot, error)
-        private const int IoBlockCount = 14; // D300..D306 = X, D307..D313 = Y
-        private const int IoBitsPerWord = 10;
-        private const int IoBitCount = 63;   // X0..X76 / Y0..Y76 (đánh số bát phân)
+        private const int IoBitCount = 64;   // X0..X77 / Y0..Y77 (đánh số bát phân)
 
-        // Register_Define.xlsx: X nằm ở D300..D306, Y ở D307..D313; mỗi D chứa 10 tín hiệu
-        // ở 10 bit thấp (bit 0..9), không phải 16 bit liên tiếp.
-        // Cả vòng poll chỉ còn 3 request: 1 bit (M600) + 2 word (D39..D100 và D300..D313).
+        // Đọc trực tiếp thiết bị X/Y của PLC (không đọc qua D300..D313):
+        // các thanh ghi D300..D313 trong PLC không được cập nhật liên tục nên màn IO bị đứng.
+        // Mỗi vùng X/Y chỉ là 1 request bit 64 point; tổng vòng poll vẫn 4 request.
         private static readonly PlcTagRequest[] PollTags =
         {
             new("m", "M600", PlcDataType.Bool, MBitCount),
             new("d", "D39", PlcDataType.UInt16, DBlockCount),
-            new("io", "D300", PlcDataType.UInt16, IoBlockCount),
+            new("x", "X0", PlcDataType.Bool, IoBitCount),
+            new("y", "Y0", PlcDataType.Bool, IoBitCount),
         };
 
         private static readonly Dictionary<string, WriteTarget> WriteTargets = BuildWriteTargets();
@@ -670,7 +669,8 @@ namespace Conv_TF_UI
         {
             var m = (bool[])batch.Results[0].Value;
             var d = (ushort[])batch.Results[1].Value;
-            var io = (ushort[])batch.Results[2].Value;
+            var xRead = (bool[])batch.Results[2].Value;
+            var yRead = (bool[])batch.Results[3].Value;
 
             // Diff với vòng poll trước (mẫu ApplySnapshot của pinion): chỉ báo
             // DataUpdated với các bit M thực sự thay đổi để màn hình khỏi refresh thừa.
@@ -753,8 +753,19 @@ namespace Conv_TF_UI
             IPLC.Codition_RB1 = d[DIndex(71)];
             IPLC.List_Error = d[DIndex(100)];
 
-            IPLC.X = UnpackIoBits(io, 0);
-            IPLC.Y = UnpackIoBits(io, 7);
+            // IPLC.X[i] tương ứng X0, X1..X7, X10..X17.. (đúng thứ tự bát phân của PLC).
+            var x = new bool[100];
+            var y = new bool[100];
+            CopyIoBits(xRead, x);
+            CopyIoBits(yRead, y);
+            if (!SameBits(IPLC.X, x) || !SameBits(IPLC.Y, y))
+            {
+                IPLC.X = x;
+                IPLC.Y = y;
+                changedTags ??= new List<string>();
+                changedTags.Add("X");
+                changedTags.Add("Y");
+            }
 
             if (changedTags != null && changedTags.Count > 0)
             {
@@ -767,21 +778,33 @@ namespace Conv_TF_UI
             return address - DBlockStart;
         }
 
-        private static bool[] UnpackIoBits(ushort[] words, int startIndex)
+        private static void CopyIoBits(bool[] source, bool[] target)
         {
-            // Mỗi word chứa 10 tín hiệu liên tiếp ở bit 0..9 (xem cột địa chỉ Dxxx.y trong Register_Define.xlsx).
-            var bits = new bool[100];
-            for (int i = 0; i < IoBitCount; i++)
+            if (source == null)
             {
-                int wordIndex = startIndex + i / IoBitsPerWord;
-                int bitIndex = i % IoBitsPerWord;
-                if (wordIndex < words.Length)
+                return;
+            }
+
+            int count = Math.Min(source.Length, Math.Min(target.Length, IoBitCount));
+            Array.Copy(source, target, count);
+        }
+
+        private static bool SameBits(bool[] a, bool[] b)
+        {
+            if (a == null || a.Length != b.Length)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (a[i] != b[i])
                 {
-                    bits[i] = (words[wordIndex] & (1 << bitIndex)) != 0;
+                    return false;
                 }
             }
 
-            return bits;
+            return true;
         }
 
         private static Dictionary<string, WriteTarget> BuildWriteTargets()
