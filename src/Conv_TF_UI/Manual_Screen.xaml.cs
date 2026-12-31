@@ -28,11 +28,11 @@ namespace Conv_TF_UI
         private M_Cum2 GetCum2() => M2 ??= new M_Cum2();
         private M_Cum3 GetCum3() => M3 ??= new M_Cum3();
 
-        private static readonly Brush TabActiveBrush = CreateTabBrush(15, 108, 189);
-        private static readonly Brush TabActiveBorderBrush = CreateTabBrush(11, 92, 171);
+        private static readonly Brush TabActiveBrush = CreateTabBrush(96, 124, 150);
+        private static readonly Brush TabActiveBorderBrush = CreateTabBrush(76, 104, 128);
         private static readonly Brush TabActiveForeground = CreateTabBrush(255, 255, 255);
         private static readonly Brush TabInactiveBrush = CreateTabBrush(255, 255, 255);
-        private static readonly Brush TabInactiveBorderBrush = CreateTabBrush(148, 163, 184);
+        private static readonly Brush TabInactiveBorderBrush = CreateTabBrush(166, 176, 186);
         private static readonly Brush TabInactiveForeground = CreateTabBrush(51, 65, 85);
 
         private static Brush CreateTabBrush(byte r, byte g, byte b)

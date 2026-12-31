@@ -7,13 +7,13 @@
         Background="{StaticResource CanvasBrush}"
         FontFamily="Segoe UI"
         TextElement.Foreground="{StaticResource TextPrimaryBrush}"
-        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="ClearType"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
         mc:Ignorable="d"
         WindowStyle="None"
-        Height="600"
+        Height="608"
         Width="1024"
         WindowStartupLocation="CenterScreen"
         Icon="Image/Logo.png">
@@ -78,7 +78,7 @@
         </Grid.RowDefinitions>
 
         <!-- Thanh tiêu đề: kéo di chuyển, thu nhỏ / phóng to / tắt -->
-        <Grid Grid.Row="0" Background="{StaticResource CardSubtleBrush}" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+        <Grid Grid.Row="0" Background="{StaticResource PanelHeaderBrush}" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
             <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" />
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                 <Image Source="Image/Logo.png"
@@ -88,44 +88,42 @@
                        VerticalAlignment="Center"
                        Margin="0,0,10,0" />
                 <TextBlock Text="BĂNG TẢI CHUYỂN THÙNG"
-                           Foreground="#0F172A"
+                           Foreground="{StaticResource TextPrimaryBrush}"
                            FontSize="15"
                            FontWeight="Bold"
                            VerticalAlignment="Center" />
-                <Border Width="1" Height="16" Background="{StaticResource BorderBrush}" Margin="14,0,0,0" VerticalAlignment="Center" />
                 <TextBlock x:Name="tb_AppVersion"
                            Text="VERSION 2.0.0"
-                           Foreground="{StaticResource TextMutedBrush}"
+                           Foreground="{StaticResource TextSecondaryBrush}"
                            FontSize="12"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"
-                           Margin="12,0,0,0" />
+                           Margin="10,0,0,0" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Border x:Name="bd_Mode" Width="104" Height="28" Margin="0,0,12,0" Padding="0" Background="#E2E8F0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="2" VerticalAlignment="Center">
-                    <TextBlock x:Name="tb_Mode" Text="--" Foreground="#475569" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border x:Name="bd_Mode" Width="104" Height="28" Margin="0,0,12,0" Padding="0" Background="#FFFFFF" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="3" VerticalAlignment="Center">
+                    <TextBlock x:Name="tb_Mode" Text="--" Foreground="#475569" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <Label x:Name="lb_DayNow"
                        Content="18/05/2023 20:11:30"
-                       Foreground="#334155"
-                       FontFamily="Consolas"
-                       FontSize="14"
-                       FontWeight="Bold"
-                       Width="164"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       FontFamily="Segoe UI"
+                       FontSize="13"
+                       FontWeight="SemiBold"
+                       Width="150"
                        HorizontalContentAlignment="Right"
                        VerticalAlignment="Center"
                        Padding="0"
-                       Margin="0,0,12,0" />
-                <Border Width="1" Height="18" Background="{StaticResource BorderBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                       Margin="0,0,10,0" />
                 <Button x:Name="bt_WinMinimize" Style="{StaticResource WinButtonStyle}" Content="&#xE921;" ToolTip="Thu nhỏ" Click="Minimize_Click" />
                 <Button x:Name="bt_WinMaximize" Style="{StaticResource WinButtonStyle}" Content="&#xE922;" ToolTip="Phóng to" Click="Maximize_Click" />
                 <Button x:Name="bt_WinClose" Style="{StaticResource WinCloseButtonStyle}" Content="&#xE8BB;" ToolTip="Tắt" Click="Close_Click" />
             </StackPanel>
         </Grid>
 
-        <!-- Vùng làm việc 1024x568, tự co giãn theo màn hình 7 inch -->
-        <Viewbox Grid.Row="1" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <Grid Width="1024" Height="568" Background="{StaticResource CanvasBrush}">
+        <!-- Vùng làm việc giãn thật theo cửa sổ (không qua Viewbox để chữ luôn sắc nét 1:1,
+             không bị mờ do scale theo tỉ lệ lẻ khi phóng to trên màn 7 inch/desktop) -->
+        <Grid Grid.Row="1" Background="{StaticResource CanvasBrush}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="72" />
                     <RowDefinition Height="*" />
@@ -168,7 +166,7 @@
                             Background="#F0FDF4"
                             BorderBrush="#86EFAC"
                             BorderThickness="1"
-                            CornerRadius="2"
+                            CornerRadius="4"
                             ClipToBounds="True">
                         <Grid x:Name="ErrorMarqueeHost" ClipToBounds="True">
                             <Label x:Name="lb_Error_Status"
@@ -204,11 +202,10 @@
                             Click="Reset_Click" />
                 </Grid>
 
-                <!-- ==================== KHU VỰC HIỂN THỊ MÀN HÌNH ==================== -->
-                <Grid Grid.Row="1" Background="{StaticResource CanvasBrush}">
-                    <Grid x:Name="Pannel_Monitor" Margin="10,8,10,8" />
-                </Grid>
+            <!-- ==================== KHU VỰC HIỂN THỊ MÀN HÌNH ==================== -->
+            <Grid Grid.Row="1" Background="{StaticResource CanvasBrush}">
+                <Grid x:Name="Pannel_Monitor" Margin="10,8,10,8" />
             </Grid>
-        </Viewbox>
+        </Grid>
     </Grid>
 </Window>

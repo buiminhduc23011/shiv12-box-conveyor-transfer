@@ -3,40 +3,40 @@
 
     <!-- ==================== BẢNG MÀU CÔNG NGHIỆP ==================== -->
     <!-- Nền sáng xám thép cho title bar / header / sidebar -->
-    <SolidColorBrush x:Key="ChromeDarkBrush" Color="#DDE3E9" />
-    <SolidColorBrush x:Key="HeaderDarkBrush" Color="#F1F5F9" />
-    <SolidColorBrush x:Key="SidebarBrush" Color="#E9EEF3" />
-    <SolidColorBrush x:Key="HeaderBorderBrush" Color="#CBD5E1" />
-    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#D5DEE7" />
+    <SolidColorBrush x:Key="ChromeDarkBrush" Color="#ECEFF1" />
+    <SolidColorBrush x:Key="HeaderDarkBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="#F1F3F4" />
+    <SolidColorBrush x:Key="HeaderBorderBrush" Color="#D8DDE0" />
+    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#E8ECEE" />
 
-    <!-- Vùng làm việc sáng, độ tương phản cao -->
-    <SolidColorBrush x:Key="CanvasBrush" Color="#E6EAEE" />
+    <!-- Tông sáng, xám nhạt gần trắng: trầm nhưng không tối -->
+    <SolidColorBrush x:Key="CanvasBrush" Color="#F4F5F6" />
     <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="CardSubtleBrush" Color="#F8FAFC" />
-    <SolidColorBrush x:Key="PanelHeaderBrush" Color="#F1F5F9" />
-    <SolidColorBrush x:Key="BorderBrush" Color="#CBD5E1" />
-    <SolidColorBrush x:Key="BorderStrongBrush" Color="#94A3B8" />
-    <SolidColorBrush x:Key="DividerBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="CardSubtleBrush" Color="#FAFBFB" />
+    <SolidColorBrush x:Key="PanelHeaderBrush" Color="#F3F5F6" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#CCD3D8" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#9AA6B1" />
+    <SolidColorBrush x:Key="DividerBrush" Color="#E2E6E9" />
 
     <!-- Chữ -->
-    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A" />
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#334155" />
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#64748B" />
-    <SolidColorBrush x:Key="TextOnDarkBrush" Color="#1E293B" />
-    <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#64748B" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#24313D" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#46525C" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#6E7982" />
+    <SolidColorBrush x:Key="TextOnDarkBrush" Color="#24313D" />
+    <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#6E7982" />
 
-    <!-- Màu nhấn duy nhất + màu trạng thái ngữ nghĩa -->
-    <SolidColorBrush x:Key="AccentBrush" Color="#0F6CBD" />
-    <SolidColorBrush x:Key="AccentDarkBrush" Color="#0B5CAB" />
-    <SolidColorBrush x:Key="AccentSoftBrush" Color="#DBEAFE" />
-    <SolidColorBrush x:Key="StatusOkBrush" Color="#166534" />
-    <SolidColorBrush x:Key="StatusOkSoftBrush" Color="#DCFCE7" />
-    <SolidColorBrush x:Key="StatusBadBrush" Color="#B91C1C" />
-    <SolidColorBrush x:Key="StatusBadSoftBrush" Color="#FEE2E2" />
-    <SolidColorBrush x:Key="StatusWarnBrush" Color="#B45309" />
-    <SolidColorBrush x:Key="StatusWarnSoftBrush" Color="#FEF3C7" />
-    <SolidColorBrush x:Key="StatusIdleBrush" Color="#64748B" />
-    <SolidColorBrush x:Key="StatusIdleSoftBrush" Color="#F1F5F9" />
+    <!-- Màu nhấn thép sáng trầm + màu trạng thái đã hạ bão hoà -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#55758F" />
+    <SolidColorBrush x:Key="AccentDarkBrush" Color="#46657F" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#E8EEF2" />
+    <SolidColorBrush x:Key="StatusOkBrush" Color="#52755F" />
+    <SolidColorBrush x:Key="StatusOkSoftBrush" Color="#EEF3EF" />
+    <SolidColorBrush x:Key="StatusBadBrush" Color="#A85A5A" />
+    <SolidColorBrush x:Key="StatusBadSoftBrush" Color="#F6EEEE" />
+    <SolidColorBrush x:Key="StatusWarnBrush" Color="#A07C50" />
+    <SolidColorBrush x:Key="StatusWarnSoftBrush" Color="#F3F0E9" />
+    <SolidColorBrush x:Key="StatusIdleBrush" Color="#6E7982" />
+    <SolidColorBrush x:Key="StatusIdleSoftBrush" Color="#F3F5F6" />
 
     <!-- ==================== NÚT BẤM PHẲNG ==================== -->
     <Style x:Key="IndustrialButton" TargetType="{x:Type Button}">
@@ -61,18 +61,18 @@
                         <!-- Viền chân nút tạo cảm giác bấm được; khi nhấn mặt nút hạ xuống 2px -->
                         <Border x:Name="Edge"
                                 Background="{TemplateBinding BorderBrush}"
-                                CornerRadius="2" />
+                                CornerRadius="4" />
                         <Grid x:Name="FaceRoot" Margin="0,0,0,2">
                             <Border x:Name="Bd"
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="2" />
+                                    CornerRadius="4" />
                             <Border x:Name="HoverOverlay"
                                     Background="#000000"
                                     Opacity="0"
                                     Margin="{TemplateBinding BorderThickness}"
-                                    CornerRadius="2"
+                                    CornerRadius="4"
                                     IsHitTestVisible="False" />
                             <ContentPresenter Margin="{TemplateBinding Padding}"
                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -133,11 +133,11 @@
         <Setter Property="BorderBrush" Value="#FCA5A5" />
     </Style>
 
-    <!-- Nút Xóa Lỗi cố định trên header -->
+    <!-- Nút Xóa Lỗi cố định trên header: nền trắng, chữ/viền đỏ gạch trầm thay cho khối cam đặc -->
     <Style x:Key="HeaderResetButton" TargetType="{x:Type Button}" BasedOn="{StaticResource TopNavButton}">
-        <Setter Property="Background" Value="{StaticResource StatusWarnBrush}" />
-        <Setter Property="Foreground" Value="#FFFFFF" />
-        <Setter Property="BorderBrush" Value="#92400E" />
+        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="Foreground" Value="#A85A5A" />
+        <Setter Property="BorderBrush" Value="#D3BBBB" />
         <Setter Property="FontSize" Value="17" />
     </Style>
 
@@ -163,11 +163,11 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="2" />
+                                CornerRadius="4" />
                         <Border x:Name="HoverOverlay"
                                 Background="#000000"
                                 Opacity="0"
-                                CornerRadius="2"
+                                CornerRadius="4"
                                 IsHitTestVisible="False" />
                         <ContentPresenter Margin="{TemplateBinding Padding}"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -242,7 +242,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="2">
+                            CornerRadius="4">
                         <ScrollViewer x:Name="PART_ContentHost"
                                       Margin="{TemplateBinding Padding}"
                                       VerticalAlignment="Center"
@@ -319,7 +319,7 @@
                                             Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                             BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                             BorderThickness="{Binding BorderThickness, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                            CornerRadius="2">
+                                            CornerRadius="4">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -359,7 +359,7 @@
                             <Border Background="{StaticResource CardBrush}"
                                     BorderBrush="{StaticResource BorderStrongBrush}"
                                     BorderThickness="1"
-                                    CornerRadius="2"
+                                    CornerRadius="4"
                                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                     MaxHeight="220">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -385,9 +385,9 @@
     <!-- ==================== THẺ / KHUNG ==================== -->
     <Style x:Key="PanelCard" TargetType="{x:Type Border}">
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="CornerRadius" Value="5" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
@@ -395,7 +395,7 @@
         <Setter Property="Background" Value="{StaticResource CardSubtleBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="CornerRadius" Value="5" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 

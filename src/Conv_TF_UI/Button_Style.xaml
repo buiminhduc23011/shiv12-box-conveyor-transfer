@@ -5,9 +5,9 @@
         <Setter Property="Background"
                 Value="Transparent" />
         <Setter Property="Foreground"
-                Value="Black" />
+                Value="#0F172A" />
         <Setter Property="BorderBrush"
-                Value="Black" />
+                Value="#A3ABB3" />
         <Setter Property="BorderThickness"
                 Value="2" />
         <Setter Property="Padding"
@@ -24,7 +24,7 @@
                             BorderThickness="{TemplateBinding BorderThickness}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             Background="{TemplateBinding Background}"
-                            CornerRadius="3">
+                            CornerRadius="4">
                         <ContentPresenter Margin="{TemplateBinding Padding}" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -32,7 +32,7 @@
                                  Value="True">
                             <Setter TargetName="Border"
                                     Property="Background"
-                                    Value="#6495ED" />
+                                    Value="#55758F" />
                             <Setter Property="Foreground"
                                     Value="Black" />
                             <Setter Property="HorizontalContentAlignment"

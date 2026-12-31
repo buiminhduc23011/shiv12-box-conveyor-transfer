@@ -27,7 +27,7 @@
 
                 <Grid Grid.Row="0">
                     <TextBlock Text="CỤM 1" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="10,3">
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="10,3">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="CHẾ ĐỘ HÀNG:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                             <TextBlock x:Name="tb_LineMode1" Text="--" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
@@ -63,7 +63,7 @@
                 <UniformGrid Grid.Row="3" Rows="2" Columns="2" Height="134">
                     <Border x:Name="bd_UrConn1" Style="{StaticResource StatusTile}" Margin="0,0,3,3">
                         <Grid>
-                            <Border x:Name="ac_UrConn1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <Border x:Name="ac_UrConn1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="5,0,0,5" />
                             <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
                                 <TextBlock Text="KẾT NỐI UR" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
                                 <TextBlock x:Name="tb_UrConn1" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
@@ -72,7 +72,7 @@
                     </Border>
                     <Border x:Name="bd_Allow1" Style="{StaticResource StatusTile}" Margin="3,0,0,3">
                         <Grid>
-                            <Border x:Name="ac_Allow1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <Border x:Name="ac_Allow1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="5,0,0,5" />
                             <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
                                 <TextBlock Text="PLC SẴN SÀNG" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
                                 <TextBlock x:Name="tb_Allow1" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
@@ -81,7 +81,7 @@
                     </Border>
                     <Border x:Name="bd_Req1" Style="{StaticResource StatusTile}" Margin="0,3,3,0">
                         <Grid>
-                            <Border x:Name="ac_Req1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <Border x:Name="ac_Req1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="5,0,0,5" />
                             <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
                                 <TextBlock Text="UR YÊU CẦU" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
                                 <TextBlock x:Name="tb_Req1" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
@@ -90,7 +90,7 @@
                     </Border>
                     <Border x:Name="bd_Home1" Style="{StaticResource StatusTile}" Margin="3,3,0,0">
                         <Grid>
-                            <Border x:Name="ac_Home1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <Border x:Name="ac_Home1" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="5,0,0,5" />
                             <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
                                 <TextBlock Text="TRẠNG THÁI VỀ GỐC" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
                                 <TextBlock x:Name="tb_Home1" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
@@ -106,7 +106,7 @@
                             <RowDefinition Height="32" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" CornerRadius="2,2,0,0">
+                        <Border Grid.Row="0" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" CornerRadius="5,5,0,0">
                             <TextBlock Text="THÙNG GẦN ĐÂY" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
                         </Border>
                         <Grid Grid.Row="1">
@@ -155,7 +155,7 @@
 
                 <Grid Grid.Row="0">
                     <TextBlock Text="CỤM 2" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="10,3">
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="10,3">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="CHẾ ĐỘ HÀNG:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                             <TextBlock x:Name="tb_LineMode2" Text="--" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
@@ -191,7 +191,7 @@
                 <UniformGrid Grid.Row="3" Rows="2" Columns="2" Height="134">
                     <Border x:Name="bd_UrConn2" Style="{StaticResource StatusTile}" Margin="0,0,3,3">
                         <Grid>
-                            <Border x:Name="ac_UrConn2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <Border x:Name="ac_UrConn2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="5,0,0,5" />
                             <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
                                 <TextBlock Text="KẾT NỐI UR" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
                                 <TextBlock x:Name="tb_UrConn2" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
@@ -200,7 +200,7 @@
                     </Border>
                     <Border x:Name="bd_Allow2" Style="{StaticResource StatusTile}" Margin="3,0,0,3">
                         <Grid>
-                            <Border x:Name="ac_Allow2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <Border x:Name="ac_Allow2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="5,0,0,5" />
                             <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
                                 <TextBlock Text="PLC SẴN SÀNG" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
                                 <TextBlock x:Name="tb_Allow2" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
@@ -209,7 +209,7 @@
                     </Border>
                     <Border x:Name="bd_Req2" Style="{StaticResource StatusTile}" Margin="0,3,3,0">
                         <Grid>
-                            <Border x:Name="ac_Req2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <Border x:Name="ac_Req2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="5,0,0,5" />
                             <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
                                 <TextBlock Text="UR YÊU CẦU" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
                                 <TextBlock x:Name="tb_Req2" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
@@ -218,7 +218,7 @@
                     </Border>
                     <Border x:Name="bd_Home2" Style="{StaticResource StatusTile}" Margin="3,3,0,0">
                         <Grid>
-                            <Border x:Name="ac_Home2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="2,0,0,2" />
+                            <Border x:Name="ac_Home2" Width="5" HorizontalAlignment="Left" Background="{StaticResource StatusIdleBrush}" CornerRadius="5,0,0,5" />
                             <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
                                 <TextBlock Text="TRẠNG THÁI VỀ GỐC" Foreground="{StaticResource TextMutedBrush}" FontSize="15.5" FontWeight="SemiBold" />
                                 <TextBlock x:Name="tb_Home2" Text="--" Foreground="{StaticResource StatusIdleBrush}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
@@ -234,7 +234,7 @@
                             <RowDefinition Height="32" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" CornerRadius="2,2,0,0">
+                        <Border Grid.Row="0" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" CornerRadius="5,5,0,0">
                             <TextBlock Text="THÙNG GẦN ĐÂY" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
                         </Border>
                         <Grid Grid.Row="1">

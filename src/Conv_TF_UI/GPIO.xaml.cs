@@ -10,7 +10,7 @@ namespace Conv_TF_UI
 {
     public sealed class IoRow : INotifyPropertyChanged
     {
-        private static readonly Brush OnBackground = Freeze(22, 101, 52);
+        private static readonly Brush OnBackground = Freeze(84, 118, 98);
         private static readonly Brush OnForeground = Freeze(255, 255, 255);
         private static readonly Brush OffBackground = Freeze(226, 232, 240);
         private static readonly Brush OffForeground = Freeze(100, 116, 139);
@@ -74,11 +74,11 @@ namespace Conv_TF_UI
         private readonly Button[] _tabs;
         private Button _activeTab;
 
-        private static readonly Brush TabActiveBrush = Freeze(15, 108, 189);
-        private static readonly Brush TabActiveBorderBrush = Freeze(11, 92, 171);
+        private static readonly Brush TabActiveBrush = Freeze(96, 124, 150);
+        private static readonly Brush TabActiveBorderBrush = Freeze(76, 104, 128);
         private static readonly Brush TabActiveForeground = Freeze(255, 255, 255);
         private static readonly Brush TabInactiveBrush = Freeze(255, 255, 255);
-        private static readonly Brush TabInactiveBorderBrush = Freeze(148, 163, 184);
+        private static readonly Brush TabInactiveBorderBrush = Freeze(166, 176, 186);
         private static readonly Brush TabInactiveForeground = Freeze(51, 65, 85);
 
         private static readonly string[] InputAddresses =

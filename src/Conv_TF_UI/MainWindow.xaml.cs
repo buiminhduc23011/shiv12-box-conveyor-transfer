@@ -32,27 +32,27 @@ namespace Conv_TF_UI
         private UserControl _currentScreen;
 
         // Bảng màu công nghiệp nền sáng: bề mặt trung tính, màu chỉ dùng cho trạng thái.
-        private static readonly Brush NavActiveBrush = CreateNavBrush(15, 108, 189);
+        private static readonly Brush NavActiveBrush = CreateNavBrush(96, 124, 150);
         private static readonly Brush NavInactiveBrush = CreateNavBrush(255, 255, 255);
-        private static readonly Brush NavActiveBorderBrush = CreateNavBrush(11, 92, 171);
+        private static readonly Brush NavActiveBorderBrush = CreateNavBrush(76, 104, 128);
         private static readonly Brush NavInactiveBorderBrush = CreateNavBrush(203, 213, 225);
         private static readonly Brush NavActiveForeground = CreateNavBrush(255, 255, 255);
         private static readonly Brush NavInactiveForeground = CreateNavBrush(51, 65, 85);
-        private static readonly Brush HdrOkChipBg = CreateNavBrush(220, 252, 231);
-        private static readonly Brush HdrOkChipFg = CreateNavBrush(22, 101, 52);
-        private static readonly Brush HdrOkChipBorder = CreateNavBrush(134, 239, 172);
-        private static readonly Brush HdrBadChipBg = CreateNavBrush(254, 226, 226);
-        private static readonly Brush HdrBadChipFg = CreateNavBrush(153, 27, 27);
-        private static readonly Brush HdrBadChipBorder = CreateNavBrush(252, 165, 165);
-        private static readonly Brush HdrManualChipBg = CreateNavBrush(254, 243, 199);
-        private static readonly Brush HdrManualChipFg = CreateNavBrush(146, 64, 14);
-        private static readonly Brush HdrManualChipBorder = CreateNavBrush(252, 211, 77);
-        private static readonly Brush HdrErrorBgBrush = CreateNavBrush(254, 226, 226);
-        private static readonly Brush HdrOkBgBrush = CreateNavBrush(240, 253, 244);
-        private static readonly Brush HdrErrorBorderBrush = CreateNavBrush(220, 38, 38);
-        private static readonly Brush HdrOkBorderBrush = CreateNavBrush(134, 239, 172);
-        private static readonly Brush HdrTextRedBrush = CreateNavBrush(153, 27, 27);
-        private static readonly Brush HdrTextGreenBrush = CreateNavBrush(22, 101, 52);
+        private static readonly Brush HdrOkChipBg = CreateNavBrush(250, 251, 250);
+        private static readonly Brush HdrOkChipFg = CreateNavBrush(84, 118, 98);
+        private static readonly Brush HdrOkChipBorder = CreateNavBrush(205, 216, 208);
+        private static readonly Brush HdrBadChipBg = CreateNavBrush(242, 230, 230);
+        private static readonly Brush HdrBadChipFg = CreateNavBrush(168, 90, 90);
+        private static readonly Brush HdrBadChipBorder = CreateNavBrush(214, 178, 178);
+        private static readonly Brush HdrManualChipBg = CreateNavBrush(250, 249, 246);
+        private static readonly Brush HdrManualChipFg = CreateNavBrush(128, 114, 96);
+        private static readonly Brush HdrManualChipBorder = CreateNavBrush(216, 210, 196);
+        private static readonly Brush HdrErrorBgBrush = CreateNavBrush(242, 230, 230);
+        private static readonly Brush HdrOkBgBrush = CreateNavBrush(233, 240, 236);
+        private static readonly Brush HdrErrorBorderBrush = CreateNavBrush(188, 120, 120);
+        private static readonly Brush HdrOkBorderBrush = CreateNavBrush(140, 168, 150);
+        private static readonly Brush HdrTextRedBrush = CreateNavBrush(168, 90, 90);
+        private static readonly Brush HdrTextGreenBrush = CreateNavBrush(84, 118, 98);
 
         private static Brush CreateNavBrush(byte r, byte g, byte b)
         {
@@ -209,11 +209,23 @@ namespace Conv_TF_UI
         }
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            // Màn 7 inch có thể nhỏ hơn 1024x600 hoặc bị taskbar chiếm chỗ:
-            // kẹp cửa sổ vào vùng làm việc, Viewbox sẽ tự scale nội dung cho vừa.
+            // Màn 7 inch có thể nhỏ hơn khung thiết kế 1024x608 hoặc bị taskbar chiếm chỗ.
+            // Màn HMI nhỏ (<=1100px bề ngang): đặt cửa sổ bằng đúng vùng làm việc để lấp đầy
+            // màn hình, tránh khung cửa sổ nổi giữa màn với viền trống hai bên.
+            // Màn lớn (desktop dev): giữ nguyên hành vi cũ, chỉ kẹp khi cửa sổ vượt quá màn.
             Rect workArea = SystemParameters.WorkArea;
-            if (Width > workArea.Width) Width = workArea.Width;
-            if (Height > workArea.Height) Height = workArea.Height;
+            if (workArea.Width <= 1100)
+            {
+                Width = workArea.Width;
+                Height = workArea.Height;
+                Left = workArea.Left;
+                Top = workArea.Top;
+            }
+            else
+            {
+                if (Width > workArea.Width) Width = workArea.Width;
+                if (Height > workArea.Height) Height = workArea.Height;
+            }
 
             Common.Init();
             plc.Start();
