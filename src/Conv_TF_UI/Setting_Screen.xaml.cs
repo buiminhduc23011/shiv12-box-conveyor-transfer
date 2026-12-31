@@ -54,7 +54,7 @@ namespace Conv_TF_UI
                 {
                     Content = key,
                     Style = keyStyle,
-                    Height = 46
+                    Height = 38
                 };
                 button.Click += KbdKey_Click;
                 KbdKeys.Children.Add(button);

@@ -96,8 +96,8 @@ namespace Conv_TF_UI
         /// Mọi màn hình dùng PLC.Instance thay vì new PLC() để ghi qua đúng kết nối đã Start().
         /// </summary>
         public static PLC Instance { get; } = new PLC();
-        // 150ms cho IO nhạy; mỗi vòng chỉ 4 request: M600 (53 bit), D39 (62 word), X0 (64 bit), Y0 (64 bit).
-        private const int PollIntervalMs = 150;
+        // 250ms ổn định cho FX3U-ENET-ADP; mỗi vòng chỉ 4 request: M600 (53 bit), D39 (62 word), X0 (64 bit), Y0 (64 bit).
+        private const int PollIntervalMs = 250;
         private const int ReconnectDelayMs = 1000;
         // Báo mất kết nối khi lỗi kéo dài quá ngưỡng này, tránh nhấp nháy vì 1 vòng lỗi đơn lẻ.
         private const int ConnectionLossThresholdMs = 500;

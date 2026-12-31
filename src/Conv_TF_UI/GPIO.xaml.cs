@@ -10,10 +10,10 @@ namespace Conv_TF_UI
 {
     public sealed class IoRow : INotifyPropertyChanged
     {
-        private static readonly Brush OnBackground = Freeze(46, 107, 70);
-        private static readonly Brush OnForeground = Freeze(255, 255, 255);
-        private static readonly Brush OffBackground = Freeze(232, 238, 243);
-        private static readonly Brush OffForeground = Freeze(54, 68, 82);
+        private static readonly Brush OnBackground = Freeze(76, 195, 138);
+        private static readonly Brush OnForeground = Freeze(16, 40, 28);
+        private static readonly Brush OffBackground = Freeze(44, 61, 80);
+        private static readonly Brush OffForeground = Freeze(157, 177, 196);
 
         private bool _isOn;
 
@@ -74,12 +74,12 @@ namespace Conv_TF_UI
         private readonly Button[] _tabs;
         private Button _activeTab;
 
-        private static readonly Brush TabActiveBrush = Freeze(52, 94, 134);
-        private static readonly Brush TabActiveBorderBrush = Freeze(39, 74, 108);
+        private static readonly Brush TabActiveBrush = Freeze(75, 154, 214);
+        private static readonly Brush TabActiveBorderBrush = Freeze(51, 119, 173);
         private static readonly Brush TabActiveForeground = Freeze(255, 255, 255);
-        private static readonly Brush TabInactiveBrush = Freeze(255, 255, 255);
-        private static readonly Brush TabInactiveBorderBrush = Freeze(142, 158, 172);
-        private static readonly Brush TabInactiveForeground = Freeze(31, 45, 58);
+        private static readonly Brush TabInactiveBrush = Freeze(42, 61, 82);
+        private static readonly Brush TabInactiveBorderBrush = Freeze(70, 94, 120);
+        private static readonly Brush TabInactiveForeground = Freeze(207, 218, 229);
 
         private static readonly string[] InputAddresses =
         {

@@ -7,7 +7,7 @@
         Background="{StaticResource CanvasBrush}"
         FontFamily="Segoe UI"
         TextElement.Foreground="{StaticResource TextPrimaryBrush}"
-        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="ClearType"
         RenderOptions.ClearTypeHint="Enabled"
         UseLayoutRounding="True"
@@ -21,10 +21,10 @@
         Icon="Image/Logo.png">
     <Window.Resources>
         <Style x:Key="WinButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="42" />
-            <Setter Property="Height" Value="36" />
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="32" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#33424F" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
             <Setter Property="FontSize" Value="10" />
@@ -39,11 +39,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#E2E8F0" />
-                                <Setter Property="Foreground" Value="#0F172A" />
+                                <Setter TargetName="Bd" Property="Background" Value="#1E2C40" />
+                                <Setter Property="Foreground" Value="#F1F5F9" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#CBD5E1" />
+                                <Setter TargetName="Bd" Property="Background" Value="#26374D" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -75,45 +75,45 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="38" />
+            <RowDefinition Height="34" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!-- Thanh tiêu đề: kéo di chuyển, thu nhỏ / phóng to / tắt -->
-        <Grid Grid.Row="0" Background="{StaticResource PanelHeaderBrush}" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+        <Grid Grid.Row="0" Background="{StaticResource ChromeDarkBrush}" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
             <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" />
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
                 <Image Source="Image/Logo.png"
-                       Height="24"
-                       Width="36"
+                       Height="22"
+                       Width="32"
                        Stretch="Uniform"
                        RenderOptions.BitmapScalingMode="HighQuality"
                        VerticalAlignment="Center"
                        Margin="0,0,8,0" />
                 <TextBlock Text="BĂNG TẢI CHUYỂN THÙNG"
                            Foreground="{StaticResource TextPrimaryBrush}"
-                           FontSize="14.5"
+                           FontSize="13.5"
                            FontWeight="Bold"
                            VerticalAlignment="Center" />
                 <TextBlock x:Name="tb_AppVersion"
                            Text="VERSION 2.0.0"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           FontSize="11.5"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           FontSize="11"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"
                            Margin="8,0,0,0" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Border x:Name="bd_Mode" Width="94" Height="26" Margin="0,0,10,0" Padding="0" Background="#FFFFFF" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" VerticalAlignment="Center">
-                    <TextBlock x:Name="tb_Mode" Text="--" Foreground="#1F2D3A" FontSize="12.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border x:Name="bd_Mode" Width="86" Height="24" Margin="0,0,10,0" Padding="0" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="3" VerticalAlignment="Center">
+                    <TextBlock x:Name="tb_Mode" Text="--" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <Label x:Name="lb_DayNow"
                        Content="18/05/2023 20:11:30"
-                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Foreground="{StaticResource TextMutedBrush}"
                        FontFamily="Segoe UI"
                        FontSize="12"
                        FontWeight="SemiBold"
-                       Width="144"
+                       Width="138"
                        HorizontalContentAlignment="Right"
                        VerticalAlignment="Center"
                        Padding="0"
@@ -128,32 +128,32 @@
              không bị mờ do scale theo tỉ lệ lẻ khi phóng to trên màn 7 inch/desktop) -->
         <Grid Grid.Row="1" Background="{StaticResource CanvasBrush}">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="64" />
+                    <RowDefinition Height="50" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
                 <!-- ==================== HEADER TRẠNG THÁI ==================== -->
                 <Grid Grid.Row="0" Background="{StaticResource HeaderDarkBrush}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="76" />
+                        <ColumnDefinition Width="60" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="126" />
+                        <ColumnDefinition Width="112" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.ColumnSpan="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" VerticalAlignment="Bottom" />
+                    <Border Grid.ColumnSpan="3" BorderBrush="{StaticResource HeaderBorderBrush}" BorderThickness="0,0,0,1" VerticalAlignment="Bottom" />
 
                     <!-- Nút icon về màn hình chính (chỉ điều hướng qua Home) -->
                     <Button x:Name="bt_Home"
                             Grid.Column="0"
                             Style="{StaticResource TopNavButton}"
-                            Width="56"
-                            Height="42"
-                            Margin="10,0,0,0"
+                            Width="44"
+                            Height="40"
+                            Margin="8,0,0,0"
                             Padding="0"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Center"
                             ToolTip="Về màn hình chính"
                             Click="Home_Click">
-                        <Viewbox Width="22" Height="22">
+                        <Viewbox Width="20" Height="20">
                             <Path Data="M12,2 L1.5,11 L4.5,11 L4.5,21 L10,21 L10,14.5 L14,14.5 L14,21 L19.5,21 L19.5,11 L22.5,11 Z"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   Stretch="Uniform" />
@@ -163,19 +163,19 @@
                     <!-- Cảnh báo hiện tại (trạng thái kết nối xem trong màn Hệ Thống) -->
                     <Border x:Name="bd_Error_Status"
                             Grid.Column="1"
-                            Height="38"
-                            Margin="6,0,8,0"
+                            Height="42"
+                            Margin="4,0,6,0"
                             VerticalAlignment="Center"
-                            Background="#E6F1EA"
-                            BorderBrush="#7FAE90"
+                            Background="#1F3A2E"
+                            BorderBrush="#3A7055"
                             BorderThickness="1"
-                            CornerRadius="6"
+                            CornerRadius="3"
                             ClipToBounds="True">
                         <Grid x:Name="ErrorMarqueeHost" ClipToBounds="True">
                             <Label x:Name="lb_Error_Status"
                                    Content="Hệ Thống Không Lỗi"
-                                   Foreground="#1F5C3A"
-                                   FontSize="16"
+                                   Foreground="#4CC38A"
+                                   FontSize="14.5"
                                    FontWeight="SemiBold"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"
@@ -194,11 +194,11 @@
                             Grid.Column="2"
                             Style="{StaticResource HeaderResetButton}"
                             Content="Xóa Lỗi"
-                            Width="112"
-                            Height="40"
-                            Margin="0,0,10,0"
+                            Width="100"
+                            Height="42"
+                            Margin="0,0,8,0"
                             Padding="0"
-                            FontSize="17"
+                            FontSize="14.5"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
                             ToolTip="Gửi PLC xóa lỗi hiện tại"
@@ -207,7 +207,7 @@
 
             <!-- ==================== KHU VỰC HIỂN THỊ MÀN HÌNH ==================== -->
             <Grid Grid.Row="1" Background="{StaticResource CanvasBrush}">
-                <Grid x:Name="Pannel_Monitor" Margin="14,10,14,10" />
+                <Grid x:Name="Pannel_Monitor" Margin="10,8,10,8" />
             </Grid>
         </Grid>
     </Grid>

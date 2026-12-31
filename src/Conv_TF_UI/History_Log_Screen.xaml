@@ -10,15 +10,15 @@
     <Border Style="{StaticResource PanelCard}">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="42" />
+                <RowDefinition Height="38" />
                 <RowDefinition Height="*" />
-                <RowDefinition Height="50" />
+                <RowDefinition Height="44" />
             </Grid.RowDefinitions>
 
             <!-- Tiêu đề + ghi chú lưu 30 ngày -->
-            <Border Grid.Row="0" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" CornerRadius="6,6,0,0">
+            <Border Grid.Row="0" Background="{StaticResource PanelHeaderBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" CornerRadius="3,3,0,0">
                 <Grid Margin="14,0,14,0">
-                    <TextBlock Text="LỊCH SỬ LỖI" FontSize="19" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="LỊCH SỬ LỖI" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
                 </Grid>
             </Border>
 
@@ -35,9 +35,9 @@
                           AlternatingRowBackground="{StaticResource CardSubtleBrush}"
                           Foreground="{StaticResource TextPrimaryBrush}"
                           FontFamily="Segoe UI"
-                          FontSize="16"
-                          RowHeight="42"
-                          ColumnHeaderHeight="42"
+                          FontSize="13.5"
+                          RowHeight="36"
+                          ColumnHeaderHeight="34"
                           ScrollViewer.VerticalScrollBarVisibility="Disabled"
                           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                           CanUserAddRows="False"
@@ -49,12 +49,12 @@
                           SelectionUnit="FullRow">
                     <DataGrid.Resources>
                         <Style x:Key="BaseHeaderStyle" TargetType="{x:Type DataGridColumnHeader}">
-                            <Setter Property="Background" Value="#E2E8F0" />
+                            <Setter Property="Background" Value="{StaticResource PanelHeaderBrush}" />
                             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-                            <Setter Property="FontSize" Value="15.5" />
+                            <Setter Property="FontSize" Value="13" />
                             <Setter Property="FontWeight" Value="Bold" />
                             <Setter Property="Padding" Value="12,0" />
-                            <Setter Property="Height" Value="42" />
+                            <Setter Property="Height" Value="34" />
                             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
                             <Setter Property="BorderThickness" Value="0,0,0,1" />
                             <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -80,7 +80,7 @@
                             </Setter>
                         </Style>
                         <Style TargetType="{x:Type DataGridRow}">
-                            <Setter Property="MinHeight" Value="42" />
+                            <Setter Property="MinHeight" Value="36" />
                         </Style>
                     </DataGrid.Resources>
                     <DataGrid.Columns>
@@ -101,7 +101,7 @@
                 </DataGrid>
                 <TextBlock x:Name="tb_Empty"
                            Text="Chưa có lịch sử lỗi"
-                           FontSize="16"
+                           FontSize="13.5"
                            Foreground="{StaticResource TextMutedBrush}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
@@ -109,12 +109,12 @@
             </Grid>
 
             <!-- Phân trang -->
-            <Border Grid.Row="2" Background="{StaticResource CardSubtleBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" CornerRadius="0,0,6,6" Padding="12,0">
+            <Border Grid.Row="2" Background="{StaticResource CardSubtleBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" CornerRadius="0,0,3,3" Padding="12,0">
                 <Grid>
-                    <TextBlock x:Name="tb_PageInfo" Text="Trang 1 / 1  ·  0 bản ghi" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="tb_PageInfo" Text="Trang 1 / 1  ·  0 bản ghi" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button x:Name="bt_PrevPage" Content="‹ Trang trước" Style="{StaticResource IndustrialButton}" Width="136" Height="36" Padding="0" FontSize="15" Margin="0,0,8,0" Click="PrevPage_Click" />
-                        <Button x:Name="bt_NextPage" Content="Trang sau ›" Style="{StaticResource IndustrialButton}" Width="124" Height="36" Padding="0" FontSize="15" Click="NextPage_Click" />
+                        <Button x:Name="bt_PrevPage" Content="‹ Trang trước" Style="{StaticResource IndustrialButton}" Width="116" Height="30" Padding="0" FontSize="13" Margin="0,0,8,0" Click="PrevPage_Click" />
+                        <Button x:Name="bt_NextPage" Content="Trang sau ›" Style="{StaticResource IndustrialButton}" Width="106" Height="30" Padding="0" FontSize="13" Click="NextPage_Click" />
                     </StackPanel>
                 </Grid>
             </Border>
