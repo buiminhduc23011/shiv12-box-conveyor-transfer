@@ -10,10 +10,10 @@ namespace Conv_TF_UI
         private static readonly Brush TextPrimaryBrush = CreateBrush(31, 41, 51);
         private static readonly Brush TextSecondaryBrush = CreateBrush(100, 116, 139);
 
-        private static readonly Brush ActiveBlueBrush = CreateBrush(96, 124, 150);
-        private static readonly Brush ActiveBlueBorderBrush = CreateBrush(76, 104, 128);
-        private static readonly Brush InactiveButtonBrush = CreateBrush(248, 250, 252);
-        private static readonly Brush InactiveBorderBrush = CreateBrush(166, 176, 186);
+        private static readonly Brush ActiveBlueBrush = CreateBrush(79, 112, 144);
+        private static readonly Brush ActiveBlueBorderBrush = CreateBrush(63, 92, 119);
+        private static readonly Brush InactiveButtonBrush = CreateBrush(255, 255, 255);
+        private static readonly Brush InactiveBorderBrush = CreateBrush(174, 187, 198);
 
         private static readonly Brush IoOnBrush = CreateBrush(84, 118, 98);
         private static readonly Brush IoOnBorderBrush = CreateBrush(66, 94, 78);

@@ -10,44 +10,45 @@
     <SolidColorBrush x:Key="SidebarHoverBrush" Color="#E8ECEE" />
 
     <!-- Tông sáng, xám nhạt gần trắng: trầm nhưng không tối -->
-    <SolidColorBrush x:Key="CanvasBrush" Color="#F4F5F6" />
+    <SolidColorBrush x:Key="CanvasBrush" Color="#EDF1F4" />
     <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="CardSubtleBrush" Color="#FAFBFB" />
-    <SolidColorBrush x:Key="PanelHeaderBrush" Color="#F3F5F6" />
-    <SolidColorBrush x:Key="BorderBrush" Color="#CCD3D8" />
-    <SolidColorBrush x:Key="BorderStrongBrush" Color="#9AA6B1" />
-    <SolidColorBrush x:Key="DividerBrush" Color="#E2E6E9" />
+    <SolidColorBrush x:Key="CardSubtleBrush" Color="#F7F9FA" />
+    <SolidColorBrush x:Key="PanelHeaderBrush" Color="#F1F4F6" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#C9D2DA" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#8E9CA8" />
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#AEBBC6" />
+    <SolidColorBrush x:Key="DividerBrush" Color="#DCE3E9" />
 
     <!-- Chữ -->
-    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#24313D" />
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#46525C" />
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#6E7982" />
-    <SolidColorBrush x:Key="TextOnDarkBrush" Color="#24313D" />
-    <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#6E7982" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#16202A" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#344250" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#5A6774" />
+    <SolidColorBrush x:Key="TextOnDarkBrush" Color="#16202A" />
+    <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#5A6774" />
 
-    <!-- Màu nhấn thép sáng trầm + màu trạng thái đã hạ bão hoà -->
-    <SolidColorBrush x:Key="AccentBrush" Color="#55758F" />
-    <SolidColorBrush x:Key="AccentDarkBrush" Color="#46657F" />
-    <SolidColorBrush x:Key="AccentSoftBrush" Color="#E8EEF2" />
-    <SolidColorBrush x:Key="StatusOkBrush" Color="#52755F" />
-    <SolidColorBrush x:Key="StatusOkSoftBrush" Color="#EEF3EF" />
-    <SolidColorBrush x:Key="StatusBadBrush" Color="#A85A5A" />
-    <SolidColorBrush x:Key="StatusBadSoftBrush" Color="#F6EEEE" />
-    <SolidColorBrush x:Key="StatusWarnBrush" Color="#A07C50" />
-    <SolidColorBrush x:Key="StatusWarnSoftBrush" Color="#F3F0E9" />
-    <SolidColorBrush x:Key="StatusIdleBrush" Color="#6E7982" />
-    <SolidColorBrush x:Key="StatusIdleSoftBrush" Color="#F3F5F6" />
+    <!-- Màu nhấn thép rõ nét hơn + màu trạng thái đủ tương phản -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#4F7090" />
+    <SolidColorBrush x:Key="AccentDarkBrush" Color="#3F5C77" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#E4EDF3" />
+    <SolidColorBrush x:Key="StatusOkBrush" Color="#3F6B50" />
+    <SolidColorBrush x:Key="StatusOkSoftBrush" Color="#EAF2EC" />
+    <SolidColorBrush x:Key="StatusBadBrush" Color="#A34F4F" />
+    <SolidColorBrush x:Key="StatusBadSoftBrush" Color="#F5EBEB" />
+    <SolidColorBrush x:Key="StatusWarnBrush" Color="#916C3F" />
+    <SolidColorBrush x:Key="StatusWarnSoftBrush" Color="#F4EFE7" />
+    <SolidColorBrush x:Key="StatusIdleBrush" Color="#586673" />
+    <SolidColorBrush x:Key="StatusIdleSoftBrush" Color="#F1F4F6" />
 
     <!-- ==================== NÚT BẤM PHẲNG ==================== -->
     <Style x:Key="IndustrialButton" TargetType="{x:Type Button}">
-        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="Background" Value="#FFFFFF" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
-        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontFamily" Value="Segoe UI" />
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="15.5" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Padding" Value="10,5" />
         <Setter Property="MinHeight" Value="40" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -58,35 +59,30 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
                     <Grid>
-                        <!-- Viền chân nút tạo cảm giác bấm được; khi nhấn mặt nút hạ xuống 2px -->
-                        <Border x:Name="Edge"
-                                Background="{TemplateBinding BorderBrush}"
-                                CornerRadius="4" />
-                        <Grid x:Name="FaceRoot" Margin="0,0,0,2">
-                            <Border x:Name="Bd"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="4" />
-                            <Border x:Name="HoverOverlay"
-                                    Background="#000000"
-                                    Opacity="0"
-                                    Margin="{TemplateBinding BorderThickness}"
-                                    CornerRadius="4"
-                                    IsHitTestVisible="False" />
-                            <ContentPresenter Margin="{TemplateBinding Padding}"
-                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                              RecognizesAccessKey="True" />
-                        </Grid>
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" />
+                        <Border x:Name="HoverOverlay"
+                                Background="{StaticResource AccentBrush}"
+                                Opacity="0"
+                                Margin="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                IsHitTestVisible="False" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          RecognizesAccessKey="True" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="HoverOverlay" Property="Opacity" Value="0.07" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="FaceRoot" Property="Margin" Value="0,2,0,0" />
-                            <Setter TargetName="HoverOverlay" Property="Opacity" Value="0.15" />
+                            <Setter TargetName="HoverOverlay" Property="Opacity" Value="0.16" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
@@ -95,6 +91,13 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Nút điều khiển trong màn Bằng Tay: cách đều, chữ vừa phải, bấm chắc tay -->
+    <Style x:Key="ManualButton" TargetType="{x:Type Button}" BasedOn="{StaticResource IndustrialButton}">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="Margin" Value="4" />
     </Style>
 
     <!-- Nút hành động chính (Về gốc, Save...) -->
@@ -108,9 +111,9 @@
     <Style x:Key="HomeTileButton" TargetType="{x:Type Button}" BasedOn="{StaticResource IndustrialButton}">
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
-        <Setter Property="BorderThickness" Value="1.5" />
-        <Setter Property="FontSize" Value="24" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="20" />
         <Setter Property="Padding" Value="14,10" />
         <Setter Property="MinHeight" Value="112" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -195,7 +198,7 @@
     </Style>
 
     <Style x:Key="SegmentButton" TargetType="{x:Type Button}" BasedOn="{StaticResource IndustrialButton}">
-        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontSize" Value="16" />
         <Setter Property="Padding" Value="8,0" />
     </Style>
 
@@ -380,6 +383,11 @@
         <Setter Property="FontSize" Value="15" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="Padding" Value="0" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+    </Style>
+
+    <Style TargetType="{x:Type TextBlock}">
+        <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
     </Style>
 
     <!-- ==================== THẺ / KHUNG ==================== -->
@@ -387,7 +395,7 @@
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="6" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
@@ -395,7 +403,7 @@
         <Setter Property="Background" Value="{StaticResource CardSubtleBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="6" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 

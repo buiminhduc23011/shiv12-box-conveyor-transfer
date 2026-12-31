@@ -32,9 +32,9 @@ namespace Conv_TF_UI
         private UserControl _currentScreen;
 
         // Bảng màu công nghiệp nền sáng: bề mặt trung tính, màu chỉ dùng cho trạng thái.
-        private static readonly Brush NavActiveBrush = CreateNavBrush(96, 124, 150);
+        private static readonly Brush NavActiveBrush = CreateNavBrush(79, 112, 144);
         private static readonly Brush NavInactiveBrush = CreateNavBrush(255, 255, 255);
-        private static readonly Brush NavActiveBorderBrush = CreateNavBrush(76, 104, 128);
+        private static readonly Brush NavActiveBorderBrush = CreateNavBrush(63, 92, 119);
         private static readonly Brush NavInactiveBorderBrush = CreateNavBrush(203, 213, 225);
         private static readonly Brush NavActiveForeground = CreateNavBrush(255, 255, 255);
         private static readonly Brush NavInactiveForeground = CreateNavBrush(51, 65, 85);
