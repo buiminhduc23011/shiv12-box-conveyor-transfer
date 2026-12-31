@@ -92,7 +92,7 @@ namespace Conv_TF_UI
         public static volatile bool ConnectSocket = false;
         private volatile bool IsSendmac = false;
         //
-        PLC plc = new PLC();
+        PLC plc = PLC.Instance;
         //
         private bool _plcWasConnected = true;
         private bool _plcLossLogged;

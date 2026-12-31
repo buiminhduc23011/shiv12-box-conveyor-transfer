@@ -31,7 +31,7 @@ namespace Conv_TF_UI
     public partial class Auto_Screen : UserControl
     {
         private DispatcherTimer timer;
-        PLC plc = new PLC();
+        PLC plc = PLC.Instance;
         private int _recentVersion1;
         private int _recentVersion2;
 

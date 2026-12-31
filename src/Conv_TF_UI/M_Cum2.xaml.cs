@@ -25,7 +25,7 @@ namespace Conv_TF_UI
     {
         Update_Screen update = new Update_Screen();
         private DispatcherTimer timer;
-        PLC plc = new PLC();    
+        PLC plc = PLC.Instance;    
         public M_Cum2()
         {
             InitializeComponent();
@@ -34,6 +34,8 @@ namespace Conv_TF_UI
         }
         private void Manual_Screen_Loaded(object sender, RoutedEventArgs e)
         {
+            PLC.Instance.ConnectionChanged += OnPlcConnectionChanged;
+            PLC.Instance.DataUpdated += OnPlcDataUpdated;
             timer = new DispatcherTimer();
             timer.Interval = TimeSpan.FromMilliseconds(200);
             timer.Tick += Timer_Tick;
@@ -41,7 +43,41 @@ namespace Conv_TF_UI
         }
         private void Manual_Screen_Unloaded(object sender, RoutedEventArgs e)
         {
+            PLC.Instance.ConnectionChanged -= OnPlcConnectionChanged;
+            PLC.Instance.DataUpdated -= OnPlcDataUpdated;
             timer.Stop();
+        }
+
+        // Mẫu pinion ManualPageViewModel: subscribe DataUpdated/ConnectionChanged
+        // khi Loaded, unsubscribe khi Unloaded; poll thread bắn event nên marshal về UI thread.
+        private void OnPlcConnectionChanged(object sender, bool connected) => RefreshFromPlcEvent();
+
+        private void OnPlcDataUpdated(object sender, IReadOnlyList<string> changedTags) => RefreshFromPlcEvent();
+
+        private void RefreshFromPlcEvent()
+        {
+            if (!IsLoaded)
+            {
+                return;
+            }
+
+            if (Dispatcher.CheckAccess())
+            {
+                SafeUpdateScreen();
+            }
+            else
+            {
+                Dispatcher.BeginInvoke(new Action(SafeUpdateScreen));
+            }
+        }
+
+        private void SafeUpdateScreen()
+        {
+            try
+            {
+                Update_Screen();
+            }
+            catch { }
         }
 
         private void Timer_Tick(object sender, EventArgs e)

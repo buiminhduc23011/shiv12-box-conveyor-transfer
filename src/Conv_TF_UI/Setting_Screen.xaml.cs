@@ -26,7 +26,7 @@ namespace Conv_TF_UI
     {
         private DispatcherTimer timer;
         Update_Screen ud = new Update_Screen();
-        PLC plc = new PLC();
+        PLC plc = PLC.Instance;
         private TextBox _kbdTarget;
         private string _kbdBuffer = string.Empty;
 

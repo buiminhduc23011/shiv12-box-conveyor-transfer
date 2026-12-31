@@ -89,8 +89,13 @@ namespace Conv_TF_UI
     /// (MC Protocol A-compatible binary 1E TCP).
     /// Thay thế service Node.js trước đây và giữ nguyên các cờ tĩnh trong IPLC cho các màn hình.
     /// </summary>
-    public class PLC
+    public class PLC : IPlcService
     {
+        /// <summary>
+        /// Instance PLC duy nhất của app (mẫu pinion: PlcService tạo một lần lúc khởi động).
+        /// Mọi màn hình dùng PLC.Instance thay vì new PLC() để ghi qua đúng kết nối đã Start().
+        /// </summary>
+        public static PLC Instance { get; } = new PLC();
         private const int PollIntervalMs = 150;
         private const int ReconnectDelayMs = 1000;
         private const int MBitCount = 53;   // M600..M652
@@ -108,6 +113,8 @@ namespace Conv_TF_UI
 
         private static readonly Dictionary<string, WriteTarget> WriteTargets = BuildWriteTargets();
 
+        // Lấy theo mẫu PlcService của pinion: một instance sở hữu client, các field
+        // kết nối là field theo instance nhưng app chỉ dùng PLC.Instance duy nhất.
         private readonly object _clientLock = new object();
         // DBI client dùng chung 1 kết nối TCP: tuần tự hóa đọc/ghi để không chồng request lên nhau.
         private readonly SemaphoreSlim _ioGate = new SemaphoreSlim(1, 1);
@@ -115,10 +122,28 @@ namespace Conv_TF_UI
         private Task _loopTask;
         private MitsubishiClient _client;
         private string _connectedEndpoint;
+        // Giá trị M của vòng poll trước để chỉ bắn DataUpdated với tag thực sự thay đổi.
+        private readonly bool[] _lastMBits = new bool[MBitCount];
 
         public static string Ip_Port_Host;
         public static bool Isconnect = false;
         public static dynamic Data { get; set; }
+
+        public bool IsConnected => Isconnect;
+
+        public event EventHandler<bool> ConnectionChanged;
+        public event EventHandler<IReadOnlyList<string>> DataUpdated;
+
+        private void SetConnected(bool connected)
+        {
+            if (Isconnect == connected)
+            {
+                return;
+            }
+
+            Isconnect = connected;
+            ConnectionChanged?.Invoke(this, connected);
+        }
 
         public void Start()
         {
@@ -184,10 +209,86 @@ namespace Conv_TF_UI
             }
 
             cts?.Dispose();
-            Isconnect = false;
+            SetConnected(false);
         }
 
-        /// <summary>Giữ nguyên chữ ký cũ cho các màn hình: nhận JSON dạng {"Tag": value}.</summary>
+        /// <summary>
+        /// Ghi một tag xuống PLC (mẫu WriteAsync của pinion): fail-fast, ném
+        /// InvalidOperationException khi chưa kết nối và ArgumentException khi tag không hỗ trợ,
+        /// để nơi gọi chủ động xử lý thay vì bị nuốt âm thầm.
+        /// </summary>
+        public async Task WriteAsync(string tagName, object value, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(tagName))
+            {
+                throw new ArgumentException("Tag name is required.", nameof(tagName));
+            }
+
+            if (!WriteTargets.TryGetValue(tagName, out var target))
+            {
+                throw new ArgumentException($"Unknown PLC tag: {tagName}", nameof(tagName));
+            }
+
+            JToken token = value as JToken ?? JToken.FromObject(value);
+
+            await _ioGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                MitsubishiClient client = GetConnectedClient();
+                if (client == null)
+                {
+                    SetConnected(false);
+                    throw new InvalidOperationException("PLC is not connected.");
+                }
+
+                var tag = new PlcTagRequest(tagName, target.Address, target.DataType);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromSeconds(5));
+
+                PlcWriteResult result;
+                bool boolValue = false;
+                ushort wordValue = 0;
+
+                if (target.DataType == PlcDataType.Bool)
+                {
+                    boolValue = ToBool(token);
+                    result = await client.WriteAsync(tag, boolValue, timeout.Token).ConfigureAwait(false);
+                }
+                else
+                {
+                    wordValue = ToUInt16(token);
+                    result = await client.WriteAsync(tag, wordValue, timeout.Token).ConfigureAwait(false);
+                }
+
+                if (!result.IsSuccess)
+                {
+                    throw new InvalidOperationException(
+                        $"PLC write failed for tag {tagName}: {result.Outcome} {result.Error?.Kind} {result.Error?.Message}");
+                }
+
+                // Cập nhật cờ IPLC ngay để UI phản hồi không phải chờ vòng poll kế tiếp,
+                // đồng thời báo DataUpdated giống pinion để màn hình tự refresh tức thì.
+                if (target.DataType == PlcDataType.Bool)
+                {
+                    target.ApplyBool(boolValue);
+                }
+                else
+                {
+                    target.ApplyWord(wordValue);
+                }
+
+                DataUpdated?.Invoke(this, new[] { tagName });
+            }
+            finally
+            {
+                _ioGate.Release();
+            }
+        }
+
+        /// <summary>
+        /// Giữ nguyên chữ ký cũ cho các màn hình: nhận JSON dạng {"Tag": value}.
+        /// Shim trên WriteAsync: lỗi chỉ ghi Debug như hành vi cũ để không phá UI thread.
+        /// </summary>
         public void Write(string jsonData)
         {
             _ = WriteCoreAsync(jsonData);
@@ -203,65 +304,16 @@ namespace Conv_TF_UI
                 }
 
                 var payload = JObject.Parse(jsonData);
-                await _ioGate.WaitAsync().ConfigureAwait(false);
-                try
+                foreach (var property in payload.Properties())
                 {
-                    foreach (var property in payload.Properties())
+                    try
                     {
-                        if (!WriteTargets.TryGetValue(property.Name, out var target))
-                        {
-                            Debug.WriteLine("PLC write: không hỗ trợ tag " + property.Name);
-                            continue;
-                        }
-
-                        MitsubishiClient client = GetConnectedClient();
-                        if (client == null)
-                        {
-                            Debug.WriteLine("PLC write: chưa kết nối PLC, bỏ qua " + property.Name);
-                            continue;
-                        }
-
-                        var tag = new PlcTagRequest(property.Name, target.Address, target.DataType);
-                        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                        PlcWriteResult result;
-                        bool boolValue = false;
-                        ushort wordValue = 0;
-
-                        if (target.DataType == PlcDataType.Bool)
-                        {
-                            boolValue = ToBool(property.Value);
-                            result = await client.WriteAsync(tag, boolValue, timeout.Token)
-                                .ConfigureAwait(false);
-                        }
-                        else
-                        {
-                            wordValue = ToUInt16(property.Value);
-                            result = await client.WriteAsync(tag, wordValue, timeout.Token)
-                                .ConfigureAwait(false);
-                        }
-
-                        if (result.IsSuccess)
-                        {
-                            // Cập nhật cờ IPLC ngay để UI phản hồi không phải chờ vòng poll kế tiếp.
-                            if (target.DataType == PlcDataType.Bool)
-                            {
-                                target.ApplyBool(boolValue);
-                            }
-                            else
-                            {
-                                target.ApplyWord(wordValue);
-                            }
-                        }
-                        else
-                        {
-                            Debug.WriteLine(
-                                $"PLC write lỗi tag {property.Name}: {result.Outcome} {result.Error?.Kind} {result.Error?.Message}");
-                        }
+                        await WriteAsync(property.Name, property.Value).ConfigureAwait(false);
                     }
-                }
-                finally
-                {
-                    _ioGate.Release();
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"PLC write lỗi tag {property.Name}: {ex.Message}");
+                    }
                 }
             }
             catch (Exception ex)
@@ -278,7 +330,7 @@ namespace Conv_TF_UI
                 {
                     if (!TryGetEndpoint(out var host, out var port))
                     {
-                        Isconnect = false;
+                        SetConnected(false);
                         await Task.Delay(ReconnectDelayMs, ct).ConfigureAwait(false);
                         continue;
                     }
@@ -306,11 +358,11 @@ namespace Conv_TF_UI
                     if (batch.IsGood)
                     {
                         Apply(batch);
-                        Isconnect = true;
+                        SetConnected(true);
                     }
                     else
                     {
-                        Isconnect = false;
+                        SetConnected(false);
                         LogBadRead(batch);
                     }
                 }
@@ -320,7 +372,7 @@ namespace Conv_TF_UI
                 }
                 catch (Exception ex)
                 {
-                    Isconnect = false;
+                    SetConnected(false);
                     Debug.WriteLine("PLC poll error: " + ex.Message);
                     await _ioGate.WaitAsync().ConfigureAwait(false);
                     try
@@ -472,10 +524,25 @@ namespace Conv_TF_UI
             }
         }
 
-        private static void Apply(BatchReadResult batch)
+        private void Apply(BatchReadResult batch)
         {
             var m = (bool[])batch.Results[0].Value;
             var d = (ushort[])batch.Results[1].Value;
+
+            // Diff với vòng poll trước (mẫu ApplySnapshot của pinion): chỉ báo
+            // DataUpdated với các bit M thực sự thay đổi để màn hình khỏi refresh thừa.
+            List<string> changedTags = null;
+            for (int i = 0; i < m.Length && i < _lastMBits.Length; i++)
+            {
+                if (m[i] == _lastMBits[i])
+                {
+                    continue;
+                }
+
+                changedTags ??= new List<string>();
+                changedTags.Add(i == 51 ? "Reset_Error" : i == 52 ? "OFF_Buzzer" : "M" + (600 + i));
+            }
+            Array.Copy(m, _lastMBits, Math.Min(m.Length, _lastMBits.Length));
 
             IPLC.M600 = m[0];
             IPLC.M601 = m[1];
@@ -546,6 +613,11 @@ namespace Conv_TF_UI
             // D150.0,100 / D160.0,100: 100 bit đầu tiên, bit thấp trước trong từng word.
             IPLC.X = UnpackBits(d, DIndex(150), 100);
             IPLC.Y = UnpackBits(d, DIndex(160), 100);
+
+            if (changedTags != null && changedTags.Count > 0)
+            {
+                DataUpdated?.Invoke(this, changedTags);
+            }
         }
 
         private static int DIndex(int address)
